@@ -37,7 +37,10 @@ jobs:
         run: xcodegen generate --spec project.yml
 
       - name: Build IronTrack (Release, iphoneos, unsigned)
+        id: xcodebuild
+        shell: bash
         run: |
+          set +e
           set -o pipefail
           xcodebuild \
             -project IronTrack.xcodeproj \
@@ -49,12 +52,17 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
-            AD_HOC_CODE_SIGNING_ALLOWED=YES \
             clean build 2>&1 | tee build.log
           BUILD_STATUS=${PIPESTATUS[0]}
           if [ "$BUILD_STATUS" -ne 0 ]; then
-            grep -E "error:|fatal error:|BUILD FAILED" build.log | head -n 30 | while IFS= read -r line; do
-              echo "::error::${line}"
+            echo "=== ERRORS ==="
+            grep -E "error:|fatal error:|BUILD FAILED" build.log | head -n 10 | while IFS= read -r line; do
+              escaped="${line//%/%%}"
+              echo "::error::${escaped}"
+            done
+            tail -n 15 build.log | while IFS= read -r line; do
+              escaped="${line//%/%%}"
+              echo "::warning::${escaped}"
             done
             exit "$BUILD_STATUS"
           fi
