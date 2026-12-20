@@ -38,7 +38,7 @@ jobs:
 
       - name: Build IronTrack (Release, iphoneos, unsigned)
         run: |
-          set -euo pipefail
+          set -o pipefail
           xcodebuild \
             -project IronTrack.xcodeproj \
             -scheme IronTrack \
@@ -50,7 +50,14 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             AD_HOC_CODE_SIGNING_ALLOWED=YES \
-            clean build
+            clean build 2>&1 | tee build.log
+          BUILD_STATUS=${PIPESTATUS[0]}
+          if [ "$BUILD_STATUS" -ne 0 ]; then
+            grep -E "error:|fatal error:|BUILD FAILED" build.log | head -n 30 | while IFS= read -r line; do
+              echo "::error::${line}"
+            done
+            exit "$BUILD_STATUS"
+          fi
 
       - name: Package Payload into IronTrack.ipa
         run: |
