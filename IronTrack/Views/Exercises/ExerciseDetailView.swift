@@ -108,6 +108,12 @@ struct ExerciseDetailView: View {
                         .font(.title3.weight(.bold))
                         .foregroundStyle(AppTheme.textPrimary)
 
+                    if !exercise.isCustom, let frenchAlias = ExerciseCatalog.aliases(for: exercise.id).first {
+                        Text(frenchAlias)
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(AppTheme.textSecondary)
+                    }
+
                     HStack(spacing: 8) {
                         if exercise.isTrending {
                             badge(text: "Tendance", icon: "flame.fill", color: AppTheme.warning)
@@ -320,6 +326,7 @@ struct ExerciseDetailView: View {
                     ForEach(ProgressionMetric.allCases) { metric in
                         let isSelected = selectedMetric == metric
                         Button {
+                            HapticManager.selection()
                             withAnimation(.snappy) {
                                 selectedMetric = metric
                                 selectedDate = nil
@@ -350,6 +357,9 @@ struct ExerciseDetailView: View {
                         }
                     }
                     .pickerStyle(.segmented)
+                    .onChange(of: selectedFormula) { _, _ in
+                        HapticManager.selection()
+                    }
                 }
             }
 

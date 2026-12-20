@@ -17,7 +17,11 @@ struct IronTrackApp: App {
             TemplateExercise.self,
             WorkoutSession.self,
             SessionExercise.self,
-            WorkoutSet.self
+            WorkoutSet.self,
+            MealEntry.self,
+            FavoriteMeal.self,
+            BodyweightLog.self,
+            WeeklyAIReport.self
         ])
 
         let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)

@@ -16,32 +16,30 @@ struct ContentView: View {
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            ActiveWorkoutView(showsEmbeddedTimer: false)
+            TrainingHubView()
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     floatingOverlay(for: 0)
                 }
                 .tabItem {
-                    Label("Séance", systemImage: "dumbbell.fill")
+                    Label("Entraînement", systemImage: "dumbbell.fill")
                 }
                 .tag(0)
 
-            TemplatesView {
-                switchToWorkoutTab()
-            }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                floatingOverlay(for: 1)
-            }
-            .tabItem {
-                Label("Programmes", systemImage: "list.bullet.clipboard.fill")
-            }
-            .tag(1)
-
             ExerciseLibraryView()
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    floatingOverlay(for: 1)
+                }
+                .tabItem {
+                    Label("Exercices", systemImage: "magnifyingglass")
+                }
+                .tag(1)
+
+            NutritionDashboardView()
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     floatingOverlay(for: 2)
                 }
                 .tabItem {
-                    Label("Exercices", systemImage: "magnifyingglass")
+                    Label("Nutrition", systemImage: "fork.knife")
                 }
                 .tag(2)
 
@@ -59,12 +57,15 @@ struct ContentView: View {
                     floatingOverlay(for: 4)
                 }
                 .tabItem {
-                    Label("Profil", systemImage: "trophy.fill")
+                    Label("Profil", systemImage: "person.crop.circle.fill")
                 }
                 .tag(4)
         }
         .tint(AppTheme.accent)
         .background(AppTheme.background.ignoresSafeArea())
+        .onChange(of: selectedTab) { _, _ in
+            HapticManager.tabChanged()
+        }
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: isRestTimerVisible)
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: isMiniBarVisible)
     }
@@ -81,7 +82,8 @@ struct ContentView: View {
                 }
                 if showMiniBar {
                     ActiveWorkoutMiniBar {
-                        switchToWorkoutTab()
+                        HapticManager.tap()
+                        switchToTrainingTab()
                     }
                 }
             }
@@ -90,7 +92,7 @@ struct ContentView: View {
         }
     }
 
-    private func switchToWorkoutTab() {
+    private func switchToTrainingTab() {
         withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
             selectedTab = 0
         }

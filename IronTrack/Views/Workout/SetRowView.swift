@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 struct SetRowView: View {
     @Bindable var set: WorkoutSet
@@ -45,6 +44,7 @@ struct SetRowView: View {
                         dragOffset = 0
                         isDeleteRevealed = false
                     }
+                    HapticManager.warning()
                     onDelete()
                 } label: {
                     Image(systemName: "trash.fill")
@@ -65,7 +65,7 @@ struct SetRowView: View {
                         Button {
                             set.setType = type
                             onCommit()
-                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            HapticManager.selection()
                         } label: {
                             Label(
                                 "\(type.rawValue) (\(type.shortCode))",
@@ -77,6 +77,7 @@ struct SetRowView: View {
                     Divider()
 
                     Button(role: .destructive) {
+                        HapticManager.warning()
                         onDelete()
                     } label: {
                         Label("Supprimer la série", systemImage: "trash")
@@ -146,7 +147,7 @@ struct SetRowView: View {
                 Button {
                     isWeightFocused = false
                     showRepsPicker = true
-                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    HapticManager.tap()
                 } label: {
                     HStack(spacing: 3) {
                         Text(set.reps > 0 ? "\(set.reps)" : "—")
@@ -206,9 +207,15 @@ struct SetRowView: View {
 
                 // Big thumb-friendly checkmark button
                 Button {
+                    let wasCompleted = set.isCompleted
                     isWeightFocused = false
                     fillFromPreviousIfEmpty()
                     onToggleComplete()
+                    if !wasCompleted {
+                        HapticManager.setCompleted()
+                    } else {
+                        HapticManager.light()
+                    }
                 } label: {
                     ZStack(alignment: .topTrailing) {
                         RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -315,7 +322,7 @@ struct SetRowView: View {
         }
         if didChange {
             onCommit()
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            HapticManager.light()
         }
     }
 
@@ -380,7 +387,7 @@ private struct IntensityPickerSheet: View {
                                     rpe = isSelected ? nil : value
                                     if rpe != nil { rir = nil }
                                     onSave()
-                                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                    HapticManager.selection()
                                 } label: {
                                     Text(value.truncatingRemainder(dividingBy: 1) == 0 ? String(format: "%.0f", value) : String(format: "%.1f", value))
                                         .font(.subheadline.weight(.bold))
@@ -424,7 +431,7 @@ private struct IntensityPickerSheet: View {
                                 rir = isSelected ? nil : value
                                 if rir != nil { rpe = nil }
                                 onSave()
-                                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                HapticManager.selection()
                             } label: {
                                 Text("\(value)")
                                     .font(.subheadline.weight(.bold))

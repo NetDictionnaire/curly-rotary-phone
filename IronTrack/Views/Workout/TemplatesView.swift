@@ -1,6 +1,5 @@
 import SwiftData
 import SwiftUI
-import UIKit
 
 struct TemplatesView: View {
     var onStartWorkout: (() -> Void)? = nil
@@ -41,6 +40,7 @@ struct TemplatesView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
+                        HapticManager.tap()
                         showCreateSheet = true
                     } label: {
                         Image(systemName: "plus.circle.fill")
@@ -67,6 +67,7 @@ struct TemplatesView: View {
                     if let template = templateToDelete {
                         context.delete(template)
                         try? context.save()
+                        HapticManager.warning()
                         templateToDelete = nil
                     }
                 }
@@ -85,6 +86,7 @@ struct TemplatesView: View {
                 Button("Remplacer la séance", role: .destructive) {
                     if let template = pendingTemplateToLaunch {
                         workoutVM.discardWorkout(context: context, timer: restTimer)
+                        HapticManager.warning()
                         launchTemplate(template)
                         pendingTemplateToLaunch = nil
                     }
@@ -112,6 +114,7 @@ struct TemplatesView: View {
                 .padding(.horizontal, 32)
 
             Button {
+                HapticManager.tap()
                 showCreateSheet = true
             } label: {
                 HStack(spacing: 6) {
@@ -165,6 +168,7 @@ struct TemplatesView: View {
 
                 Menu {
                     Button {
+                        HapticManager.tap()
                         templateToEdit = template
                     } label: {
                         Label("Modifier", systemImage: "pencil")
@@ -179,6 +183,7 @@ struct TemplatesView: View {
                     Divider()
 
                     Button(role: .destructive) {
+                        HapticManager.warning()
                         templateToDelete = template
                     } label: {
                         Label("Supprimer", systemImage: "trash")
@@ -232,6 +237,7 @@ struct TemplatesView: View {
             }
 
             Button {
+                HapticManager.tap()
                 if workoutVM.activeSession != nil {
                     pendingTemplateToLaunch = template
                 } else {
@@ -257,6 +263,7 @@ struct TemplatesView: View {
     private func launchTemplate(_ template: WorkoutTemplate) {
         workoutVM.startWorkout(from: template, context: context)
         workoutVM.isShowingFullWorkout = true
+        HapticManager.medium()
         onStartWorkout?()
     }
 
@@ -285,7 +292,7 @@ struct TemplatesView: View {
         }
 
         try? context.save()
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        HapticManager.success()
     }
 }
 
@@ -301,7 +308,7 @@ private struct DraftTemplateExercise: Identifiable {
     var notes: String
 }
 
-private struct TemplateEditorSheet: View {
+struct TemplateEditorSheet: View {
     let templateToEdit: WorkoutTemplate?
 
     @Environment(\.modelContext) private var context
@@ -351,7 +358,7 @@ private struct TemplateEditorSheet: View {
                                 let isSelected = colorHex.uppercased() == hex.uppercased()
                                 Button {
                                     colorHex = hex
-                                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                    HapticManager.selection()
                                 } label: {
                                     Circle()
                                         .fill(Color(hex: hex))
@@ -389,6 +396,7 @@ private struct TemplateEditorSheet: View {
                                         .foregroundStyle(AppTheme.textPrimary)
                                     Spacer()
                                     Button(role: .destructive) {
+                                        HapticManager.warning()
                                         draftExercises.removeAll { $0.id == item.id }
                                     } label: {
                                         Image(systemName: "trash")
@@ -456,6 +464,7 @@ private struct TemplateEditorSheet: View {
                             draftExercises.move(fromOffsets: from, toOffset: to)
                         }
                         .onDelete { offsets in
+                            HapticManager.warning()
                             draftExercises.remove(atOffsets: offsets)
                         }
                     }
@@ -587,7 +596,7 @@ private struct TemplateEditorSheet: View {
         }
 
         try? context.save()
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        HapticManager.success()
         dismiss()
     }
 }

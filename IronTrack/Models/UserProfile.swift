@@ -17,6 +17,14 @@ final class UserProfileStore {
         static let heightCm = "profile_height_cm"
         static let age = "profile_age"
         static let sex = "profile_sex"
+        static let nutritionGoal = "profile_nutrition_goal"
+        static let targetCalories = "profile_target_calories"
+        static let targetProteinG = "profile_target_protein_g"
+        static let targetCarbsG = "profile_target_carbs_g"
+        static let targetFatG = "profile_target_fat_g"
+        static let targetSodiumMg = "profile_target_sodium_mg"
+        static let targetPotassiumMg = "profile_target_potassium_mg"
+        static let geminiModel = "profile_gemini_model"
     }
 
     private let defaults: UserDefaults
@@ -60,10 +68,112 @@ final class UserProfileStore {
         }
     }
 
+    var nutritionGoal: NutritionGoal {
+        didSet {
+            defaults.set(nutritionGoal.rawValue, forKey: Keys.nutritionGoal)
+        }
+    }
+
+    var targetCalories: Double {
+        didSet {
+            let clamped = min(max(targetCalories, 1000.0), 8000.0)
+            if clamped != targetCalories {
+                targetCalories = clamped
+                return
+            }
+            defaults.set(targetCalories, forKey: Keys.targetCalories)
+        }
+    }
+
+    var targetProteinG: Double {
+        didSet {
+            let clamped = min(max(targetProteinG, 30.0), 500.0)
+            if clamped != targetProteinG {
+                targetProteinG = clamped
+                return
+            }
+            defaults.set(targetProteinG, forKey: Keys.targetProteinG)
+        }
+    }
+
+    var targetCarbsG: Double {
+        didSet {
+            let clamped = min(max(targetCarbsG, 0.0), 1200.0)
+            if clamped != targetCarbsG {
+                targetCarbsG = clamped
+                return
+            }
+            defaults.set(targetCarbsG, forKey: Keys.targetCarbsG)
+        }
+    }
+
+    var targetFatG: Double {
+        didSet {
+            let clamped = min(max(targetFatG, 20.0), 300.0)
+            if clamped != targetFatG {
+                targetFatG = clamped
+                return
+            }
+            defaults.set(targetFatG, forKey: Keys.targetFatG)
+        }
+    }
+
+    var targetSodiumMg: Double {
+        didSet {
+            let clamped = min(max(targetSodiumMg, 500.0), 8000.0)
+            if clamped != targetSodiumMg {
+                targetSodiumMg = clamped
+                return
+            }
+            defaults.set(targetSodiumMg, forKey: Keys.targetSodiumMg)
+        }
+    }
+
+    var targetPotassiumMg: Double {
+        didSet {
+            let clamped = min(max(targetPotassiumMg, 500.0), 10000.0)
+            if clamped != targetPotassiumMg {
+                targetPotassiumMg = clamped
+                return
+            }
+            defaults.set(targetPotassiumMg, forKey: Keys.targetPotassiumMg)
+        }
+    }
+
+    var geminiModel: String {
+        didSet {
+            let trimmed = geminiModel.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed.isEmpty {
+                geminiModel = "gemini-2.5-flash"
+                return
+            }
+            defaults.set(trimmed, forKey: Keys.geminiModel)
+        }
+    }
+
     var bmi: Double {
         let heightMeters = heightCm / 100.0
         guard heightMeters > 0 else { return 0 }
         return bodyweightKg / (heightMeters * heightMeters)
+    }
+
+    func applyAutoNutritionTargets() {
+        let sexOffset = sex == .male ? 5.0 : -161.0
+        let bmr = 10.0 * bodyweightKg + 6.25 * heightCm - 5.0 * Double(age) + sexOffset
+        let tdee = bmr * 1.55
+        let goalCalories = max(1200.0, ((tdee + nutritionGoal.deltaKcal) / 10.0).rounded() * 10.0)
+
+        let protein = (bodyweightKg * 2.0).rounded()
+        let fat = (bodyweightKg * 0.9).rounded()
+        let remainingKcal = max(0.0, goalCalories - protein * 4.0 - fat * 9.0)
+        let carbs = (remainingKcal / 4.0).rounded()
+
+        targetCalories = goalCalories
+        targetProteinG = protein
+        targetFatG = fat
+        targetCarbsG = carbs
+        targetSodiumMg = 2300.0
+        targetPotassiumMg = 3500.0
     }
 
     init(defaults: UserDefaults = .standard) {
@@ -84,5 +194,34 @@ final class UserProfileStore {
         } else {
             self.sex = .male
         }
+
+        if let rawGoal = defaults.string(forKey: Keys.nutritionGoal),
+           let parsedGoal = NutritionGoal(rawValue: rawGoal) {
+            self.nutritionGoal = parsedGoal
+        } else {
+            self.nutritionGoal = .surplus
+        }
+
+        let storedCals = defaults.object(forKey: Keys.targetCalories) as? Double
+        self.targetCalories = min(max(storedCals ?? 2800.0, 1000.0), 8000.0)
+
+        let storedProtein = defaults.object(forKey: Keys.targetProteinG) as? Double
+        self.targetProteinG = min(max(storedProtein ?? 150.0, 30.0), 500.0)
+
+        let storedCarbs = defaults.object(forKey: Keys.targetCarbsG) as? Double
+        self.targetCarbsG = min(max(storedCarbs ?? 350.0, 0.0), 1200.0)
+
+        let storedFat = defaults.object(forKey: Keys.targetFatG) as? Double
+        self.targetFatG = min(max(storedFat ?? 80.0, 20.0), 300.0)
+
+        let storedSodium = defaults.object(forKey: Keys.targetSodiumMg) as? Double
+        self.targetSodiumMg = min(max(storedSodium ?? 2300.0, 500.0), 8000.0)
+
+        let storedPotassium = defaults.object(forKey: Keys.targetPotassiumMg) as? Double
+        self.targetPotassiumMg = min(max(storedPotassium ?? 3500.0, 500.0), 10000.0)
+
+        let storedModel = defaults.string(forKey: Keys.geminiModel)?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        self.geminiModel = (storedModel?.isEmpty == false) ? storedModel! : "gemini-2.5-flash"
     }
 }

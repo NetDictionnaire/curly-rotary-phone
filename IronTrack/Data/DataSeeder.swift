@@ -3,34 +3,54 @@ import SwiftData
 
 /// Initialise le catalogue d'exercices, les programmes par défaut et (sur demande) des données de démo.
 enum DataSeeder {
-    /// Insère de manière idempotente les exercices manquants et les 4 programmes initiaux.
+    /// Insère de manière idempotente les exercices manquants, met à jour les exercices intégrés existants et crée les 4 programmes initiaux.
     static func seedIfNeeded(context: ModelContext) {
         let existingExercises = (try? context.fetch(FetchDescriptor<Exercise>())) ?? []
-        let existingIDs = Set(existingExercises.map(\.id))
+        let existingByID = Dictionary(existingExercises.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
 
-        var insertedAny = false
-        for seed in ExerciseCatalog.all where !existingIDs.contains(seed.id) {
-            let exercise = Exercise(
-                id: seed.id,
-                name: seed.name,
-                primaryMuscle: seed.primaryMuscle,
-                secondaryMuscles: seed.secondaryMuscles,
-                equipment: seed.equipment,
-                notes: seed.notes,
-                isCustom: false,
-                isTrending: seed.isTrending
-            )
-            context.insert(exercise)
-            insertedAny = true
+        var hasChanges = false
+        for seed in ExerciseCatalog.all {
+            if let existing = existingByID[seed.id] {
+                guard !existing.isCustom else { continue }
+                let secondaryRaw = seed.secondaryMuscles.map(\.rawValue)
+                if existing.name != seed.name
+                    || existing.primaryMuscleRaw != seed.primaryMuscle.rawValue
+                    || existing.secondaryMusclesRaw != secondaryRaw
+                    || existing.equipmentRaw != seed.equipment.rawValue
+                    || existing.notes != seed.notes
+                    || existing.isTrending != seed.isTrending
+                {
+                    existing.name = seed.name
+                    existing.primaryMuscleRaw = seed.primaryMuscle.rawValue
+                    existing.secondaryMusclesRaw = secondaryRaw
+                    existing.equipmentRaw = seed.equipment.rawValue
+                    existing.notes = seed.notes
+                    existing.isTrending = seed.isTrending
+                    hasChanges = true
+                }
+            } else {
+                let exercise = Exercise(
+                    id: seed.id,
+                    name: seed.name,
+                    primaryMuscle: seed.primaryMuscle,
+                    secondaryMuscles: seed.secondaryMuscles,
+                    equipment: seed.equipment,
+                    notes: seed.notes,
+                    isCustom: false,
+                    isTrending: seed.isTrending
+                )
+                context.insert(exercise)
+                hasChanges = true
+            }
         }
 
         let templateCount = (try? context.fetchCount(FetchDescriptor<WorkoutTemplate>())) ?? 0
         if templateCount == 0 {
             seedDefaultTemplates(context: context)
-            insertedAny = true
+            hasChanges = true
         }
 
-        if insertedAny {
+        if hasChanges {
             try? context.save()
         }
     }

@@ -99,6 +99,11 @@ struct WorkoutSummarySheet: View {
                 .background(AppTheme.background.opacity(0.95))
             }
             .onAppear {
+                if prCount > 0 {
+                    HapticManager.pr()
+                } else {
+                    HapticManager.success()
+                }
                 withAnimation(.spring(response: 0.45, dampingFraction: 0.78)) {
                     appeared = true
                 }

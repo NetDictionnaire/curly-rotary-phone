@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 struct RepsWheelPickerSheet: View {
     @Binding var reps: Int
@@ -75,7 +74,7 @@ struct RepsWheelPickerSheet: View {
                     .clipped()
                     .onChange(of: selection) { _, _ in
                         guard hasAppeared else { return }
-                        UISelectionFeedbackGenerator().selectionChanged()
+                        HapticManager.selection()
                     }
 
                     Button {
@@ -120,7 +119,7 @@ struct RepsWheelPickerSheet: View {
                     Button {
                         reps = selection
                         onSave()
-                        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                        HapticManager.medium()
                         dismiss()
                     } label: {
                         Text("Valider · \(selection) rep\(selection > 1 ? "s" : "")")

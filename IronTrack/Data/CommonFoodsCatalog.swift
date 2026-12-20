@@ -1,0 +1,510 @@
+import Foundation
+
+/// Base locale de 40 aliments bruts essentiels issue des tables USDA FoodData Central (valeurs pour 100 g).
+enum CommonFoodsCatalog {
+    static let all: [FoodProduct] = [
+        // MARK: - Céréales, Féculents & Pain
+        FoodProduct(
+            id: "usda-flocons-avoine",
+            name: "Flocons d'avoine (crus)",
+            brand: "USDA",
+            caloriesPer100g: 379,
+            proteinPer100g: 13.2,
+            carbsPer100g: 67.7,
+            fatPer100g: 6.5,
+            sodiumMgPer100g: 6,
+            potassiumMgPer100g: 362,
+            isLocalUSDA: true
+        ),
+        FoodProduct(
+            id: "usda-flocons-epeautre",
+            name: "Flocons d'épeautre (crus)",
+            brand: "USDA",
+            caloriesPer100g: 338,
+            proteinPer100g: 14.6,
+            carbsPer100g: 70.2,
+            fatPer100g: 2.4,
+            sodiumMgPer100g: 8,
+            potassiumMgPer100g: 388,
+            isLocalUSDA: true
+        ),
+        FoodProduct(
+            id: "usda-riz-basmati-cru",
+            name: "Riz basmati (cru)",
+            brand: "USDA",
+            caloriesPer100g: 356,
+            proteinPer100g: 7.5,
+            carbsPer100g: 77.8,
+            fatPer100g: 0.7,
+            sodiumMgPer100g: 1,
+            potassiumMgPer100g: 115,
+            isLocalUSDA: true
+        ),
+        FoodProduct(
+            id: "usda-riz-basmati-cuit",
+            name: "Riz basmati (cuit)",
+            brand: "USDA",
+            caloriesPer100g: 121,
+            proteinPer100g: 3.5,
+            carbsPer100g: 25.2,
+            fatPer100g: 0.4,
+            sodiumMgPer100g: 1,
+            potassiumMgPer100g: 35,
+            isLocalUSDA: true
+        ),
+        FoodProduct(
+            id: "usda-pates-completes-cuites",
+            name: "Pâtes complètes (cuites)",
+            brand: "USDA",
+            caloriesPer100g: 124,
+            proteinPer100g: 5.3,
+            carbsPer100g: 26.5,
+            fatPer100g: 0.5,
+            sodiumMgPer100g: 3,
+            potassiumMgPer100g: 44,
+            isLocalUSDA: true
+        ),
+        FoodProduct(
+            id: "usda-patate-douce",
+            name: "Patate douce (cuite)",
+            brand: "USDA",
+            caloriesPer100g: 90,
+            proteinPer100g: 2.0,
+            carbsPer100g: 20.7,
+            fatPer100g: 0.2,
+            sodiumMgPer100g: 36,
+            potassiumMgPer100g: 475,
+            isLocalUSDA: true
+        ),
+        FoodProduct(
+            id: "usda-pomme-de-terre",
+            name: "Pomme de terre (cuite)",
+            brand: "USDA",
+            caloriesPer100g: 87,
+            proteinPer100g: 1.9,
+            carbsPer100g: 20.1,
+            fatPer100g: 0.1,
+            sodiumMgPer100g: 4,
+            potassiumMgPer100g: 379,
+            isLocalUSDA: true
+        ),
+        FoodProduct(
+            id: "usda-pain-complet",
+            name: "Pain complet",
+            brand: "USDA",
+            caloriesPer100g: 252,
+            proteinPer100g: 12.5,
+            carbsPer100g: 42.7,
+            fatPer100g: 3.5,
+            sodiumMgPer100g: 455,
+            potassiumMgPer100g: 254,
+            isLocalUSDA: true
+        ),
+
+        // MARK: - Protéines Animales & Poissons
+        FoodProduct(
+            id: "usda-oeuf-entier",
+            name: "Œuf entier",
+            brand: "USDA",
+            caloriesPer100g: 143,
+            proteinPer100g: 12.6,
+            carbsPer100g: 0.7,
+            fatPer100g: 9.5,
+            sodiumMgPer100g: 142,
+            potassiumMgPer100g: 138,
+            isLocalUSDA: true
+        ),
+        FoodProduct(
+            id: "usda-blanc-oeuf",
+            name: "Blanc d'œuf",
+            brand: "USDA",
+            caloriesPer100g: 52,
+            proteinPer100g: 10.9,
+            carbsPer100g: 0.7,
+            fatPer100g: 0.2,
+            sodiumMgPer100g: 166,
+            potassiumMgPer100g: 163,
+            isLocalUSDA: true
+        ),
+        FoodProduct(
+            id: "usda-blanc-poulet-cru",
+            name: "Blanc de poulet (cru)",
+            brand: "USDA",
+            caloriesPer100g: 120,
+            proteinPer100g: 22.5,
+            carbsPer100g: 0.0,
+            fatPer100g: 2.6,
+            sodiumMgPer100g: 45,
+            potassiumMgPer100g: 334,
+            isLocalUSDA: true
+        ),
+        FoodProduct(
+            id: "usda-blanc-poulet-cuit",
+            name: "Blanc de poulet (cuit)",
+            brand: "USDA",
+            caloriesPer100g: 165,
+            proteinPer100g: 31.0,
+            carbsPer100g: 0.0,
+            fatPer100g: 3.6,
+            sodiumMgPer100g: 74,
+            potassiumMgPer100g: 256,
+            isLocalUSDA: true
+        ),
+        FoodProduct(
+            id: "usda-dinde-escalope",
+            name: "Escalope de dinde (cuite)",
+            brand: "USDA",
+            caloriesPer100g: 147,
+            proteinPer100g: 30.1,
+            carbsPer100g: 0.0,
+            fatPer100g: 2.1,
+            sodiumMgPer100g: 54,
+            potassiumMgPer100g: 310,
+            isLocalUSDA: true
+        ),
+        FoodProduct(
+            id: "usda-steak-hache-5",
+            name: "Steak haché 5% MG (cuit)",
+            brand: "USDA",
+            caloriesPer100g: 171,
+            proteinPer100g: 26.1,
+            carbsPer100g: 0.0,
+            fatPer100g: 6.5,
+            sodiumMgPer100g: 66,
+            potassiumMgPer100g: 365,
+            isLocalUSDA: true
+        ),
+        FoodProduct(
+            id: "usda-boeuf-15",
+            name: "Bœuf haché 15% MG (cuit)",
+            brand: "USDA",
+            caloriesPer100g: 250,
+            proteinPer100g: 25.9,
+            carbsPer100g: 0.0,
+            fatPer100g: 15.4,
+            sodiumMgPer100g: 72,
+            potassiumMgPer100g: 318,
+            isLocalUSDA: true
+        ),
+        FoodProduct(
+            id: "usda-saumon",
+            name: "Saumon Atlantique (cuit)",
+            brand: "USDA",
+            caloriesPer100g: 206,
+            proteinPer100g: 22.1,
+            carbsPer100g: 0.0,
+            fatPer100g: 12.4,
+            sodiumMgPer100g: 61,
+            potassiumMgPer100g: 384,
+            isLocalUSDA: true
+        ),
+        FoodProduct(
+            id: "usda-thon-naturel",
+            name: "Thon au naturel (égoutté)",
+            brand: "USDA",
+            caloriesPer100g: 116,
+            proteinPer100g: 25.5,
+            carbsPer100g: 0.0,
+            fatPer100g: 0.8,
+            sodiumMgPer100g: 338,
+            potassiumMgPer100g: 237,
+            isLocalUSDA: true
+        ),
+        FoodProduct(
+            id: "usda-cabillaud",
+            name: "Cabillaud (cuit)",
+            brand: "USDA",
+            caloriesPer100g: 105,
+            proteinPer100g: 22.8,
+            carbsPer100g: 0.0,
+            fatPer100g: 0.9,
+            sodiumMgPer100g: 78,
+            potassiumMgPer100g: 244,
+            isLocalUSDA: true
+        ),
+
+        // MARK: - Produits Laitiers & Protéines en poudre
+        FoodProduct(
+            id: "usda-lait-demi-ecreme",
+            name: "Lait demi-écrémé",
+            brand: "USDA",
+            caloriesPer100g: 50,
+            proteinPer100g: 3.3,
+            carbsPer100g: 4.8,
+            fatPer100g: 2.0,
+            sodiumMgPer100g: 47,
+            potassiumMgPer100g: 140,
+            isLocalUSDA: true
+        ),
+        FoodProduct(
+            id: "usda-lait-entier",
+            name: "Lait entier",
+            brand: "USDA",
+            caloriesPer100g: 61,
+            proteinPer100g: 3.2,
+            carbsPer100g: 4.8,
+            fatPer100g: 3.3,
+            sodiumMgPer100g: 43,
+            potassiumMgPer100g: 132,
+            isLocalUSDA: true
+        ),
+        FoodProduct(
+            id: "usda-fromage-blanc-0",
+            name: "Fromage blanc 0%",
+            brand: "USDA",
+            caloriesPer100g: 49,
+            proteinPer100g: 8.0,
+            carbsPer100g: 4.0,
+            fatPer100g: 0.1,
+            sodiumMgPer100g: 45,
+            potassiumMgPer100g: 120,
+            isLocalUSDA: true
+        ),
+        FoodProduct(
+            id: "usda-skyr-nature",
+            name: "Skyr nature",
+            brand: "USDA",
+            caloriesPer100g: 63,
+            proteinPer100g: 11.0,
+            carbsPer100g: 4.0,
+            fatPer100g: 0.2,
+            sodiumMgPer100g: 46,
+            potassiumMgPer100g: 145,
+            isLocalUSDA: true
+        ),
+        FoodProduct(
+            id: "usda-yaourt-grec-0",
+            name: "Yaourt grec 0%",
+            brand: "USDA",
+            caloriesPer100g: 59,
+            proteinPer100g: 10.2,
+            carbsPer100g: 3.6,
+            fatPer100g: 0.4,
+            sodiumMgPer100g: 36,
+            potassiumMgPer100g: 141,
+            isLocalUSDA: true
+        ),
+        FoodProduct(
+            id: "usda-fromage-cottage",
+            name: "Fromage cottage (faible MG)",
+            brand: "USDA",
+            caloriesPer100g: 84,
+            proteinPer100g: 11.1,
+            carbsPer100g: 4.3,
+            fatPer100g: 2.3,
+            sodiumMgPer100g: 330,
+            potassiumMgPer100g: 120,
+            isLocalUSDA: true
+        ),
+        FoodProduct(
+            id: "usda-whey-proteine",
+            name: "Whey protéine (poudre)",
+            brand: "USDA",
+            caloriesPer100g: 400,
+            proteinPer100g: 80.0,
+            carbsPer100g: 8.0,
+            fatPer100g: 5.0,
+            sodiumMgPer100g: 220,
+            potassiumMgPer100g: 480,
+            isLocalUSDA: true
+        ),
+        FoodProduct(
+            id: "usda-caseine",
+            name: "Caséine micellaire (poudre)",
+            brand: "USDA",
+            caloriesPer100g: 370,
+            proteinPer100g: 78.0,
+            carbsPer100g: 6.0,
+            fatPer100g: 2.0,
+            sodiumMgPer100g: 160,
+            potassiumMgPer100g: 280,
+            isLocalUSDA: true
+        ),
+
+        // MARK: - Fruits
+        FoodProduct(
+            id: "usda-banane",
+            name: "Banane",
+            brand: "USDA",
+            caloriesPer100g: 89,
+            proteinPer100g: 1.1,
+            carbsPer100g: 22.8,
+            fatPer100g: 0.3,
+            sodiumMgPer100g: 1,
+            potassiumMgPer100g: 358,
+            isLocalUSDA: true
+        ),
+        FoodProduct(
+            id: "usda-pomme",
+            name: "Pomme",
+            brand: "USDA",
+            caloriesPer100g: 52,
+            proteinPer100g: 0.3,
+            carbsPer100g: 13.8,
+            fatPer100g: 0.2,
+            sodiumMgPer100g: 1,
+            potassiumMgPer100g: 107,
+            isLocalUSDA: true
+        ),
+        FoodProduct(
+            id: "usda-myrtilles",
+            name: "Myrtilles",
+            brand: "USDA",
+            caloriesPer100g: 57,
+            proteinPer100g: 0.7,
+            carbsPer100g: 14.5,
+            fatPer100g: 0.3,
+            sodiumMgPer100g: 1,
+            potassiumMgPer100g: 77,
+            isLocalUSDA: true
+        ),
+
+        // MARK: - Lipides, Oléagineux & Sucres
+        FoodProduct(
+            id: "usda-avocat",
+            name: "Avocat",
+            brand: "USDA",
+            caloriesPer100g: 160,
+            proteinPer100g: 2.0,
+            carbsPer100g: 8.5,
+            fatPer100g: 14.7,
+            sodiumMgPer100g: 7,
+            potassiumMgPer100g: 485,
+            isLocalUSDA: true
+        ),
+        FoodProduct(
+            id: "usda-beurre-cacahuete",
+            name: "Beurre de cacahuète (nature)",
+            brand: "USDA",
+            caloriesPer100g: 588,
+            proteinPer100g: 25.1,
+            carbsPer100g: 20.0,
+            fatPer100g: 50.4,
+            sodiumMgPer100g: 17,
+            potassiumMgPer100g: 649,
+            isLocalUSDA: true
+        ),
+        FoodProduct(
+            id: "usda-amandes",
+            name: "Amandes",
+            brand: "USDA",
+            caloriesPer100g: 579,
+            proteinPer100g: 21.2,
+            carbsPer100g: 21.6,
+            fatPer100g: 49.9,
+            sodiumMgPer100g: 1,
+            potassiumMgPer100g: 733,
+            isLocalUSDA: true
+        ),
+        FoodProduct(
+            id: "usda-noix",
+            name: "Noix",
+            brand: "USDA",
+            caloriesPer100g: 654,
+            proteinPer100g: 15.2,
+            carbsPer100g: 13.7,
+            fatPer100g: 65.2,
+            sodiumMgPer100g: 2,
+            potassiumMgPer100g: 441,
+            isLocalUSDA: true
+        ),
+        FoodProduct(
+            id: "usda-huile-olive",
+            name: "Huile d'olive vierge extra",
+            brand: "USDA",
+            caloriesPer100g: 884,
+            proteinPer100g: 0.0,
+            carbsPer100g: 0.0,
+            fatPer100g: 100.0,
+            sodiumMgPer100g: 2,
+            potassiumMgPer100g: 1,
+            isLocalUSDA: true
+        ),
+        FoodProduct(
+            id: "usda-miel",
+            name: "Miel",
+            brand: "USDA",
+            caloriesPer100g: 304,
+            proteinPer100g: 0.3,
+            carbsPer100g: 82.4,
+            fatPer100g: 0.0,
+            sodiumMgPer100g: 4,
+            potassiumMgPer100g: 52,
+            isLocalUSDA: true
+        ),
+        FoodProduct(
+            id: "usda-chocolat-noir-85",
+            name: "Chocolat noir 85%",
+            brand: "USDA",
+            caloriesPer100g: 584,
+            proteinPer100g: 8.9,
+            carbsPer100g: 24.0,
+            fatPer100g: 48.0,
+            sodiumMgPer100g: 20,
+            potassiumMgPer100g: 715,
+            isLocalUSDA: true
+        ),
+
+        // MARK: - Légumes & Légumineuses
+        FoodProduct(
+            id: "usda-brocoli",
+            name: "Brocoli (cuit)",
+            brand: "USDA",
+            caloriesPer100g: 35,
+            proteinPer100g: 2.4,
+            carbsPer100g: 7.2,
+            fatPer100g: 0.4,
+            sodiumMgPer100g: 41,
+            potassiumMgPer100g: 293,
+            isLocalUSDA: true
+        ),
+        FoodProduct(
+            id: "usda-epinards",
+            name: "Épinards (cuits)",
+            brand: "USDA",
+            caloriesPer100g: 23,
+            proteinPer100g: 3.0,
+            carbsPer100g: 3.8,
+            fatPer100g: 0.3,
+            sodiumMgPer100g: 70,
+            potassiumMgPer100g: 466,
+            isLocalUSDA: true
+        ),
+        FoodProduct(
+            id: "usda-haricots-verts",
+            name: "Haricots verts (cuits)",
+            brand: "USDA",
+            caloriesPer100g: 35,
+            proteinPer100g: 1.9,
+            carbsPer100g: 7.9,
+            fatPer100g: 0.3,
+            sodiumMgPer100g: 1,
+            potassiumMgPer100g: 146,
+            isLocalUSDA: true
+        ),
+        FoodProduct(
+            id: "usda-pois-chiches-cuits",
+            name: "Pois chiches (cuits)",
+            brand: "USDA",
+            caloriesPer100g: 164,
+            proteinPer100g: 8.9,
+            carbsPer100g: 27.4,
+            fatPer100g: 2.6,
+            sodiumMgPer100g: 7,
+            potassiumMgPer100g: 291,
+            isLocalUSDA: true
+        ),
+        FoodProduct(
+            id: "usda-lentilles-cuites",
+            name: "Lentilles (cuites)",
+            brand: "USDA",
+            caloriesPer100g: 116,
+            proteinPer100g: 9.0,
+            carbsPer100g: 20.1,
+            fatPer100g: 0.4,
+            sodiumMgPer100g: 2,
+            potassiumMgPer100g: 369,
+            isLocalUSDA: true
+        )
+    ]
+}

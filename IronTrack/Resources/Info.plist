@@ -22,6 +22,10 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>IronTrack utilise l'appareil photo pour analyser tes repas avec l'IA et scanner les codes-barres alimentaires.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>IronTrack accède à tes photos pour analyser les repas choisis depuis ta galerie.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

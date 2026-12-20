@@ -17,9 +17,21 @@ struct ProfileRanksView: View {
     @State private var heightText: String = ""
     @FocusState private var focusedField: ProfileField?
 
+    // Gemini AI Settings (Keychain-backed)
+    @State private var apiKeyInput: String = ""
+    @State private var hasSavedKey: Bool = false
+    @State private var isRevealingKey: Bool = false
+    @State private var isTestingKey: Bool = false
+    @State private var customModelText: String = ""
+    @State private var isUsingCustomModel: Bool = false
+    @State private var keyStatusMessage: String? = nil
+    @State private var keyStatusIsSuccess: Bool = false
+
     private enum ProfileField {
         case weight
         case height
+        case apiKey
+        case customModel
     }
 
     private struct RankedExerciseItem: Identifiable {
@@ -68,6 +80,7 @@ struct ProfileRanksView: View {
                     VStack(spacing: 16) {
                         overallRankHeroCard
                         profileInfoCard
+                        geminiCoachSettingsCard
                         muscleRanksCard
                         exerciseRankingsCard
                     }
@@ -83,6 +96,7 @@ struct ProfileRanksView: View {
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
                     Button("OK") {
+                        HapticManager.light()
                         commitTextFields()
                         focusedField = nil
                     }
@@ -92,6 +106,7 @@ struct ProfileRanksView: View {
             }
             .onAppear {
                 syncTextFieldsFromProfile()
+                loadGeminiKeyState()
             }
         }
         .preferredColorScheme(.dark)
@@ -207,6 +222,9 @@ struct ProfileRanksView: View {
                 }
             }
             .pickerStyle(.segmented)
+            .onChange(of: profile.sex) { _, _ in
+                HapticManager.selection()
+            }
 
             // Bodyweight
             HStack(spacing: 12) {
@@ -299,6 +317,9 @@ struct ProfileRanksView: View {
                 }
             }
             .tint(AppTheme.accent)
+            .onChange(of: profile.age) { _, _ in
+                HapticManager.selection()
+            }
         }
         .padding(16)
         .background(AppTheme.surface)
@@ -306,6 +327,209 @@ struct ProfileRanksView: View {
         .overlay(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .stroke(AppTheme.border, lineWidth: 1)
+        )
+    }
+
+    // MARK: - Gemini AI Coach Settings (Keychain)
+
+    private var geminiCoachSettingsCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                HStack(spacing: 6) {
+                    Image(systemName: "sparkles")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(AppTheme.accentSecondary)
+                    Text("COACH IA GEMINI")
+                        .font(.caption.weight(.bold))
+                        .tracking(0.8)
+                        .foregroundStyle(AppTheme.textSecondary)
+                }
+                Spacer()
+                HStack(spacing: 4) {
+                    Circle()
+                        .fill(hasSavedKey ? AppTheme.accent : AppTheme.warning)
+                        .frame(width: 6, height: 6)
+                    Text(hasSavedKey ? "Keychain OK" : "Non configurée")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(hasSavedKey ? AppTheme.accent : AppTheme.warning)
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background((hasSavedKey ? AppTheme.accent : AppTheme.warning).opacity(0.14))
+                .clipShape(Capsule())
+            }
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Clé API Google Gemini (stockée dans le Keychain iOS)")
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.textSecondary)
+
+                HStack(spacing: 8) {
+                    Group {
+                        if isRevealingKey {
+                            TextField("AIza...", text: $apiKeyInput)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                        } else {
+                            SecureField("AIza...", text: $apiKeyInput)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                        }
+                    }
+                    .font(.subheadline.monospaced())
+                    .foregroundStyle(AppTheme.textPrimary)
+                    .focused($focusedField, equals: .apiKey)
+
+                    Button {
+                        HapticManager.light()
+                        isRevealingKey.toggle()
+                    } label: {
+                        Image(systemName: isRevealingKey ? "eye.slash.fill" : "eye.fill")
+                            .font(.subheadline)
+                            .foregroundStyle(AppTheme.textSecondary)
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(10)
+                .background(AppTheme.surfaceElevated)
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .stroke(AppTheme.border, lineWidth: 1)
+                )
+            }
+
+            // Model picker
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text("Modèle Gemini")
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(AppTheme.textPrimary)
+                    Spacer()
+                    Picker("Modèle Gemini", selection: Binding(
+                        get: {
+                            isUsingCustomModel ? "__custom__" : profile.geminiModel
+                        },
+                        set: { newValue in
+                            HapticManager.selection()
+                            if newValue == "__custom__" {
+                                isUsingCustomModel = true
+                                customModelText = profile.geminiModel
+                            } else {
+                                isUsingCustomModel = false
+                                profile.geminiModel = newValue
+                            }
+                        }
+                    )) {
+                        ForEach(GeminiService.availableModels, id: \.self) { model in
+                            Text(model).tag(model)
+                        }
+                        Text("Personnalisé...").tag("__custom__")
+                    }
+                    .pickerStyle(.menu)
+                    .tint(AppTheme.accentSecondary)
+                }
+
+                if isUsingCustomModel {
+                    TextField("Ex. gemini-2.5-flash", text: $customModelText)
+                        .font(.caption.monospaced())
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .foregroundStyle(AppTheme.textPrimary)
+                        .focused($focusedField, equals: .customModel)
+                        .padding(9)
+                        .background(AppTheme.surfaceElevated)
+                        .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                .stroke(AppTheme.border, lineWidth: 1)
+                        )
+                        .onChange(of: customModelText) { _, newValue in
+                            let trimmed = newValue.trimmingCharacters(in: .whitespacesAndNewlines)
+                            if !trimmed.isEmpty {
+                                profile.geminiModel = trimmed
+                            }
+                        }
+                }
+            }
+
+            // Action buttons
+            HStack(spacing: 8) {
+                Button {
+                    saveGeminiKey()
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "lock.shield.fill")
+                        Text("Enregistrer")
+                            .fontWeight(.semibold)
+                    }
+                    .font(.caption)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+                    .foregroundStyle(AppTheme.background)
+                    .background(AppTheme.accent)
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }
+
+                Button {
+                    Task {
+                        await testGeminiKey()
+                    }
+                } label: {
+                    HStack(spacing: 5) {
+                        if isTestingKey {
+                            ProgressView()
+                                .controlSize(.small)
+                                .tint(AppTheme.textPrimary)
+                        } else {
+                            Image(systemName: "checkmark.circle.fill")
+                        }
+                        Text("Tester la clé")
+                            .fontWeight(.semibold)
+                    }
+                    .font(.caption)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+                    .foregroundStyle(AppTheme.textPrimary)
+                    .background(AppTheme.surfaceElevated)
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .stroke(AppTheme.border, lineWidth: 1)
+                    )
+                }
+                .disabled(isTestingKey)
+
+                if hasSavedKey {
+                    Button(role: .destructive) {
+                        deleteGeminiKey()
+                    } label: {
+                        Image(systemName: "trash.fill")
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.danger)
+                            .frame(width: 38, height: 36)
+                            .background(AppTheme.danger.opacity(0.14))
+                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    }
+                }
+            }
+
+            if let keyStatusMessage {
+                HStack(spacing: 6) {
+                    Image(systemName: keyStatusIsSuccess ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
+                        .font(.caption)
+                    Text(keyStatusMessage)
+                        .font(.caption)
+                }
+                .foregroundStyle(keyStatusIsSuccess ? AppTheme.accent : AppTheme.danger)
+            }
+        }
+        .padding(16)
+        .background(AppTheme.surface)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(AppTheme.accentSecondary.opacity(0.35), lineWidth: 1)
         )
     }
 
@@ -407,6 +631,13 @@ struct ProfileRanksView: View {
                                         .foregroundStyle(AppTheme.textPrimary)
                                         .lineLimit(1)
 
+                                    if !item.exercise.isCustom, let alias = ExerciseCatalog.aliases(for: item.exercise.id).first {
+                                        Text(alias)
+                                            .font(.caption2)
+                                            .foregroundStyle(AppTheme.textSecondary.opacity(0.85))
+                                            .lineLimit(1)
+                                    }
+
                                     Text(item.evaluation.sourceNote)
                                         .font(.caption2)
                                         .foregroundStyle(item.evaluation.isEstimated ? AppTheme.warning : AppTheme.textSecondary)
@@ -441,6 +672,9 @@ struct ProfileRanksView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     }
                     .buttonStyle(.plain)
+                    .simultaneousGesture(TapGesture().onEnded {
+                        HapticManager.light()
+                    })
                 }
             }
         }
@@ -470,5 +704,82 @@ struct ProfileRanksView: View {
             profile.heightCm = parsed
         }
         syncTextFieldsFromProfile()
+    }
+
+    private func loadGeminiKeyState() {
+        let existing = KeychainHelper.getGeminiAPIKey() ?? ""
+        hasSavedKey = !existing.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        if apiKeyInput.isEmpty {
+            apiKeyInput = existing
+        }
+        isUsingCustomModel = !GeminiService.availableModels.contains(profile.geminiModel)
+        if isUsingCustomModel {
+            customModelText = profile.geminiModel
+        }
+    }
+
+    private func saveGeminiKey() {
+        let trimmed = apiKeyInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            keyStatusIsSuccess = false
+            keyStatusMessage = "Colle une clé API valide avant d'enregistrer."
+            HapticManager.error()
+            return
+        }
+
+        if KeychainHelper.saveGeminiAPIKey(trimmed) {
+            hasSavedKey = true
+            apiKeyInput = trimmed
+            keyStatusIsSuccess = true
+            keyStatusMessage = "Clé enregistrée de façon sécurisée dans le Keychain."
+            focusedField = nil
+            HapticManager.success()
+        } else {
+            keyStatusIsSuccess = false
+            keyStatusMessage = "Impossible d'enregistrer la clé dans le Keychain."
+            HapticManager.error()
+        }
+    }
+
+    private func deleteGeminiKey() {
+        KeychainHelper.deleteGeminiAPIKey()
+        hasSavedKey = false
+        apiKeyInput = ""
+        keyStatusIsSuccess = false
+        keyStatusMessage = "Clé supprimée du Keychain."
+        HapticManager.warning()
+    }
+
+    @MainActor
+    private func testGeminiKey() async {
+        let trimmedInput = apiKeyInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        let activeKey = trimmedInput.isEmpty ? (KeychainHelper.getGeminiAPIKey() ?? "") : trimmedInput
+        guard !activeKey.isEmpty else {
+            keyStatusIsSuccess = false
+            keyStatusMessage = "Aucune clé API à tester."
+            HapticManager.error()
+            return
+        }
+
+        isTestingKey = true
+        keyStatusMessage = nil
+        defer { isTestingKey = false }
+
+        do {
+            let ok = try await GeminiService.testAPIKey(activeKey, model: profile.geminiModel)
+            if ok {
+                keyStatusIsSuccess = true
+                keyStatusMessage = "Connexion réussie avec \(profile.geminiModel) !"
+                HapticManager.success()
+            } else {
+                keyStatusIsSuccess = false
+                keyStatusMessage = "Réponse inattendue de Gemini."
+                HapticManager.error()
+            }
+        } catch {
+            keyStatusIsSuccess = false
+            keyStatusMessage = error.localizedDescription
+            HapticManager.error()
+        }
     }
 }

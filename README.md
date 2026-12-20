@@ -1,104 +1,86 @@
-# IronTrack
+# IronTrack v2.0
 
-Application iOS native de suivi de musculation (**SwiftUI**, **SwiftData**, **Swift Charts**), pensée pour la saisie ultra-rapide à une main en salle, le suivi scientifique des progressions et le fonctionnement **100 % hors-ligne** sans compte ni dépendance externe.
+Application iOS native de musculation et de nutrition (**SwiftUI**, **SwiftData**, **Swift Charts**, **AVFoundation**), pensée pour la saisie ultra-rapide en salle, la progression scientifique, le suivi nutritionnel complet et le coaching IA honnête — **sans dépendance SPM externe**.
 
-## Fonctionnalités
+## Nouveautés v2.0
 
-- **Séance active (`Séance`)** :
-  - Lancement en 1 tap d'une séance libre ou depuis un programme.
-  - Saisie ultra-rapide : type de série (`Échauffement`, `Travail`, `Drop set`, `Échec`), rappel automatique de la performance précédente, pré-remplissage intelligent, poids, répétitions, RPE/RIR optionnels et validation avec retour haptique.
-  - Détection automatique des **records personnels (PR)** avec bandeau dédié.
-  - **Minuteur de repos** intégré (bannière flottante, `-15s / +15s`, pause/reprise, notifications locales).
-  - Barre flottante (`ActiveWorkoutMiniBar`) permettant de naviguer dans les autres onglets sans perdre la séance en cours, avec reprise automatique après fermeture de l'app.
-- **Programmes (`Programmes`)** :
-  - 4 programmes prêts à l'emploi dès le premier lancement (*Push — Hypertrophie*, *Pull — Dos & Bras*, *Legs — Quad & Ischios*, *Upper — Science-Based*).
-  - Création, édition, duplication et réorganisation personnalisées (séries, fourchette de répétitions, temps de repos).
-- **Bibliothèque d'exercices (`Exercices`)** :
-  - Catalogue riche de plus de 100 exercices (classiques + exercices modernes *science-based* / tendances comme *JM Press*, *Bayesian Cable Curl*, *Katana Triceps Extension*, *Iliac Lat Pulldown*, *Kelso Shrugs*, *Larsen Press*, *Egyptian Lateral Raise*, *Pendulum Squat*, *Seated Leg Curl*, etc.).
-  - Recherche instantanée, filtres par groupe musculaire, équipement et badge **Tendances**.
-  - Création d'exercices personnalisés.
-  - Fiche détaillée avec courbes **Swift Charts** interactives (`Poids max`, `1RM estimé` Epley/Brzycki, `Volume total`, `Meilleur set`).
-- **Statistiques (`Stats`)** :
-  - KPI globaux : série actuelle (*streak*), séances totales, volume hebdomadaire, records personnels.
-  - Calendrier d'assiduité mensuel.
-  - Volume hebdomadaire par groupe musculaire (graphique en barres comparant cette semaine / semaine dernière).
-  - Bouton optionnel pour charger des données de démonstration afin de tester les graphiques immédiatement.
-- **Historique (`Historique`)** :
-  - Journal chronologique des séances terminées avec durée, volume, nombre de séries, PR et vue détaillée exercice par exercice.
+- **Onglet `Entraînement` unifié** : fusion des anciens onglets *Séance* et *Programmes* en un seul hub (`TrainingHubView`) pour lancer une séance libre, gérer ses programmes et reprendre la séance en cours au même endroit.
+- **Recherche bilingue floue EN/FR (`ExerciseSearch`)** : 129 exercices affichés en anglais international avec alias français, variantes sans accents, abréviations de salle et tolérance aux fautes de frappe (distance de Levenshtein).
+- **Rangs Strength Level durcis (`E` à `S+`)** : seuils recalibrés plus exigeants à partir des tables officielles `strengthlevel.com` (Homme / Femme) + estimations biomécaniques pour les exercices modernes / *cuffed*.
+- **Retours haptiques complets (`HapticManager`)** : sensations différenciées pour les changements d'onglet, validations de séries, PR, roue de répétitions, minuteur de repos, scans et actions destructrices.
+- **Onglet `Nutrition` (style Cal AI)** :
+  - Anneau calorique circulaire, barres de macros (Protéines, Glucides, Lipides) et suivi **Sodium / Potassium**.
+  - **Photo IA Gemini** (`MealPhotoSnapSheet`) : prise de photo ou galerie, analyse nutritionnelle structurée et édition rapide.
+  - **Scanner code-barres natif** (`BarcodeScannerView`, `AVFoundation` sans dépendance) branché sur **Open Food Facts API v2**.
+  - **Recherche d'aliments** combinant une base **USDA locale** (aliments bruts hors-ligne) et **Open Food Facts**.
+  - **Repas favoris** en 1 tap + **Suivi du poids de corps (PDC)** synchronisé avec le profil.
+- **Coach IA hebdomadaire (Gemini)** : depuis l'onglet **`Stats`**, génère un bilan franc et direct (séances, volume, progressions, nutrition, PDC, 3 actions concrètes chiffrées) sauvegardé dans l'historique `WeeklyAIReport`.
+- **Clé API Gemini sécurisée via Keychain** (`KeychainHelper`) et choix du modèle dans l'onglet **`Profil`**.
+
+## Navigation (5 onglets)
+
+1. **`Entraînement`** (`TrainingHubView`) — séance libre, programmes/splits et séance active.
+2. **`Exercices`** (`ExerciseLibraryView`) — catalogue bilingue de 129 exercices, filtres, badges de rang et courbes Swift Charts.
+3. **`Nutrition`** (`NutritionDashboardView`) — calories, macros, électrolytes, Snap IA, scanner code-barres, favoris et PDC.
+4. **`Stats`** (`StatsDashboardView`) — KPIs, calendrier d'assiduité interactif (historique inline / double tap), volumes musculaires et **Bilan IA hebdomadaire**.
+5. **`Profil`** (`ProfileRanksView`) — mensurations, IMC, rang global, rangs par muscle, classement des exercices et réglages **Coach IA Gemini (Keychain)**.
+
+La barre flottante `ActiveWorkoutMiniBar` (onglets 2–5) et la bannière `RestTimerBannerView` (globale) restent accessibles en permanence au-dessus de la barre d'onglets.
 
 ## Architecture du projet
 
 ```text
 IronTrack/
 ├── App/
-│   ├── IronTrackApp.swift          # Point d'entrée SwiftUI + SwiftData + injection des services
-│   └── ContentView.swift           # Navigation 5 onglets + mini-barre active + minuteur de repos
+│   ├── IronTrackApp.swift          # Point d'entrée SwiftUI + SwiftData (10 modèles)
+│   └── ContentView.swift           # Navigation 5 onglets v2.0 + haptique + overlays flottants
 ├── Models/
 │   ├── Enums.swift                 # MuscleGroup, Equipment, SetType, ProgressionMetric, OneRMFormula
-│   ├── Exercise.swift              # Modèle SwiftData Exercise (raw strings safe iOS 17+)
-│   └── WorkoutModels.swift         # WorkoutTemplate, TemplateExercise, WorkoutSession, SessionExercise, WorkoutSet
+│   ├── Exercise.swift              # Modèle SwiftData Exercise
+│   ├── WorkoutModels.swift         # Templates, Sessions, SessionExercises, WorkoutSets
+│   ├── NutritionModels.swift       # MealEntry, FavoriteMeal, BodyweightLog, WeeklyAIReport
+│   └── UserProfile.swift           # Profil, objectifs nutritionnels & modèle Gemini (UserDefaults)
 ├── Data/
-│   ├── ExerciseCatalog.swift       # Base de 100+ exercices français avec conseils d'exécution
-│   └── DataSeeder.swift            # Seeding idempotent + 4 programmes + historique de démo optionnel
+│   ├── ExerciseCatalog.swift       # 129 exercices (noms EN + alias FR/abréviations)
+│   ├── DataSeeder.swift            # Sync idempotente + 4 programmes + démo optionnelle
+│   └── CommonFoodsCatalog.swift    # Base locale d'aliments bruts USDA
 ├── Services/
-│   ├── StatsCalculator.swift       # Calculs 1RM (Epley/Brzycki), PR, streaks, volumes, formats
-│   └── RestTimerService.swift      # Minuteur de repos (@Observable) + haptique + notifications locales
+│   ├── StatsCalculator.swift       # 1RM (Epley/Brzycki), PR, streaks, volumes
+│   ├── StrengthStandards.swift     # Tables strengthlevel.com + rangs E–S+ durcis
+│   ├── RestTimerService.swift      # Minuteur de repos + notifications locales + haptique
+│   ├── ExerciseSearch.swift        # Recherche bilingue floue (Levenshtein + alias)
+│   ├── HapticManager.swift         # Gestionnaire centralisé des retours haptiques
+│   ├── KeychainHelper.swift        # Stockage sécurisé Keychain pour la clé Gemini
+│   ├── GeminiService.swift         # Analyse photo repas + Coach IA hebdomadaire
+│   └── OpenFoodFactsService.swift  # API v2 Open Food Facts (code-barres & recherche)
 ├── Theme/
-│   └── AppTheme.swift              # Palette OLED sombre (#0B0B0F / #30D158) + modifiers réutilisables
+│   └── AppTheme.swift              # Palette OLED sombre (#0B0B0F / #30D158)
 ├── ViewModels/
-│   └── ActiveWorkoutViewModel.swift# État de la séance active et persistance SwiftData
+│   └── ActiveWorkoutViewModel.swift
 ├── Views/
-│   ├── Workout/                    # ActiveWorkoutView, SetRowView, RestTimerBannerView, TemplatesView
+│   ├── Workout/                    # TrainingHubView, ActiveWorkoutView, TemplatesView, SetRowView, RepsWheelPickerSheet, WorkoutSummarySheet, RestTimerBannerView
 │   ├── Exercises/                  # ExerciseLibraryView, CreateExerciseSheet, ExerciseDetailView
-│   └── Stats/                      # StatsDashboardView, HistoryView
+│   ├── Nutrition/                  # NutritionDashboardView, BarcodeScannerView, MealPhotoSnapSheet, FoodSearchSheet, AddEditMealSheet
+│   ├── Stats/                      # StatsDashboardView, HistoryView
+│   ├── Profile/                    # ProfileRanksView
+│   └── Components/                 # RankBadgeView
 └── Resources/
-    ├── Info.plist
+    ├── Info.plist                  # Permissions caméra / galerie (FR), thème sombre, portrait
     └── Assets.xcassets/            # AppIcon (1024×1024) + AccentColor (#30D158)
 ```
 
-Aucune dépendance SPM externe : la génération XcodeGen et la compilation Release sont rapides et reproductibles.
-
-## Prérequis techniques
-
-- iOS **17.0+** (iPhone, mode portrait, thème sombre OLED)
-- Swift **5.9** / **XcodeGen** (utilisé automatiquement par GitHub Actions)
+> Les 4 nouveaux modèles SwiftData (`MealEntry`, `FavoriteMeal`, `BodyweightLog`, `WeeklyAIReport`) sont de nouvelles tables : la migration légère est automatique et préserve toutes les séances existantes dans LiveContainer.
 
 ## Compiler `IronTrack.ipa` via GitHub Actions
 
-1. Créez un dépôt GitHub (public ou privé).
-2. Poussez ce dossier sur la branche `main` :
-   ```bash
-   git init
-   git add .
-   git commit -m "Initial commit: IronTrack iOS app"
-   git branch -M main
-   git remote add origin https://github.com/<votre-utilisateur>/<votre-repo>.git
-   git push -u origin main
-   ```
-3. Ouvrez l'onglet **Actions** de votre dépôt GitHub.
-   - Le workflow **`Build IronTrack IPA`** démarre automatiquement à chaque push sur `main`.
-   - Vous pouvez aussi le lancer manuellement via **Run workflow** (`workflow_dispatch`).
-4. Une fois le build terminé (quelques minutes sur `macos-latest`) :
-   - Téléchargez l'artefact **`IronTrack-ipa`** (qui contient `IronTrack.ipa`) depuis la page du workflow, **ou**
-   - Si vous avez poussé un tag `v*` (ou lancé le workflow manuellement), téléchargez directement `IronTrack.ipa` depuis la section **Releases** du dépôt.
-
-> Le fichier `IronTrack.ipa` est compilé sans signature (`CODE_SIGNING_ALLOWED=NO`), ce qui est exactement le format attendu par **LiveContainer**.
+1. Poussez vos modifications sur la branche `main` (ou créez un tag `v2.0.0`).
+2. Le workflow **`Build IronTrack IPA`** (`macos-latest` + `xcodegen` + `xcodebuild` Release non signé) compile `IronTrack.ipa`.
+3. Téléchargez **`IronTrack-ipa`** dans les artefacts du workflow (ou depuis la section **Releases** sur tag / exécution manuelle).
 
 ## Installer `IronTrack.ipa` dans LiveContainer via SideStore
 
-1. Transférez `IronTrack.ipa` sur votre iPhone (iCloud Drive, AirDrop, ou téléchargement direct depuis Safari dans **Fichiers**).
-2. Ouvrez **SideStore** (vérifiez que votre VPN / WireGuard / StosVPN est actif si nécessaire pour SideStore).
-3. Allez dans l'onglet **My Apps** puis appuyez sur **`+`** en haut à gauche et sélectionnez **`IronTrack.ipa`**.
-4. **ÉTAPE CRUCIALE** : lorsque SideStore vous demande où installer l'application, choisissez la destination **LiveContainer** (et **NON** « Installer normalement » / *Install as a regular app*).
-   - Cela évite de consommer un des 3 slots d'applications gratuites d'Apple et permet une installation immédiate.
-5. **Si SideStore ne propose pas LiveContainer** comme destination :
-   - Ouvrez **LiveContainer** au moins une fois.
-   - Fermez complètement **SideStore** (swipe depuis le sélecteur d'apps) puis rouvrez-le.
-   - Recommencez l'import de `IronTrack.ipa` : l'option **LiveContainer** apparaîtra.
-6. Une fois l'import terminé, ouvrez **LiveContainer** et lancez **IronTrack**.
-7. Au premier lancement, tous les exercices et les 4 programmes de base sont automatiquement créés dans SwiftData.
-
-## Notes utiles
-
-- **Notifications de repos** : autorisez les notifications la première fois que vous lancez un minuteur pour être alerté même écran verrouillé.
-- **Sauvegarde locale** : toutes vos données restent stockées localement sur votre iPhone via SwiftData (aucune connexion réseau requise).
+1. Transférez `IronTrack.ipa` sur votre iPhone (iCloud Drive, AirDrop ou Safari → **Fichiers**).
+2. Ouvrez **SideStore** (VPN actif si nécessaire) → onglet **My Apps** → **`+`** → sélectionnez **`IronTrack.ipa`**.
+3. Choisissez impérativement la destination **LiveContainer** (et **NON** « Installer normalement »).
+4. Si l'option **LiveContainer** n'apparaît pas, ouvrez LiveContainer une fois, fermez complètement SideStore puis rouvrez-le.
+5. Lancez **IronTrack** depuis LiveContainer et ajoutez votre clé **Google Gemini API** dans **Profil → Coach IA Gemini** pour activer Snap IA et le Bilan hebdomadaire.

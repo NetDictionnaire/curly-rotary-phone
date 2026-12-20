@@ -1,9 +1,9 @@
 import SwiftData
 import SwiftUI
-import UIKit
 
 struct ActiveWorkoutView: View {
     var showsEmbeddedTimer: Bool = false
+    var onShowTemplates: (() -> Void)? = nil
 
     @Environment(\.modelContext) private var context
     @Environment(ActiveWorkoutViewModel.self) private var workoutVM
@@ -66,14 +66,25 @@ struct ActiveWorkoutView: View {
                             }
 
                             Button {
+                                HapticManager.tap()
                                 showExercisePicker = true
                             } label: {
                                 Label("Ajouter un exercice", systemImage: "plus.circle")
                             }
 
+                            if let onShowTemplates {
+                                Button {
+                                    HapticManager.tap()
+                                    onShowTemplates()
+                                } label: {
+                                    Label("Voir les programmes", systemImage: "list.bullet.clipboard")
+                                }
+                            }
+
                             Divider()
 
                             Button(role: .destructive) {
+                                HapticManager.warning()
                                 showDiscardConfirmation = true
                             } label: {
                                 Label("Annuler la séance", systemImage: "trash")
@@ -121,6 +132,7 @@ struct ActiveWorkoutView: View {
                         sex: profile.sex
                     )
                     workoutVM.finishWorkout(context: context, timer: restTimer)
+                    HapticManager.success()
                     summaryPayload = WorkoutSummaryPayload(
                         sessionName: capturedName,
                         durationSeconds: capturedDuration,
@@ -150,6 +162,7 @@ struct ActiveWorkoutView: View {
             .alert("Annuler la séance ?", isPresented: $showDiscardConfirmation) {
                 Button("Garder", role: .cancel) {}
                 Button("Supprimer la séance", role: .destructive) {
+                    HapticManager.warning()
                     workoutVM.discardWorkout(context: context, timer: restTimer)
                 }
             } message: {
@@ -186,9 +199,11 @@ struct ActiveWorkoutView: View {
                             sessionId: session.id,
                             allSessions: allSessions,
                             onAddSet: {
+                                HapticManager.light()
                                 workoutVM.addSet(to: sessionExercise, context: context)
                             },
                             onDeleteSet: { set in
+                                HapticManager.warning()
                                 workoutVM.deleteSet(set, from: sessionExercise, context: context)
                             },
                             onToggleComplete: { set in
@@ -199,8 +214,12 @@ struct ActiveWorkoutView: View {
                                     timer: restTimer,
                                     context: context
                                 )
+                                if set.isPR && set.isCompleted {
+                                    HapticManager.pr()
+                                }
                             },
                             onRemoveExercise: {
+                                HapticManager.warning()
                                 workoutVM.removeExercise(sessionExercise, context: context)
                             },
                             onCommit: {
@@ -211,6 +230,7 @@ struct ActiveWorkoutView: View {
                 }
 
                 Button {
+                    HapticManager.tap()
                     showExercisePicker = true
                 } label: {
                     HStack(spacing: 8) {
@@ -669,7 +689,7 @@ private struct ExerciseCardView: View {
                     Button {
                         sessionExercise.restSeconds = seconds
                         onCommit()
-                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        HapticManager.selection()
                     } label: {
                         Text("\(seconds)s")
                             .font(.caption2.weight(.bold))
@@ -853,8 +873,7 @@ struct ExercisePickerSheet: View {
     @State private var trendingOnly = false
 
     private var filteredExercises: [Exercise] {
-        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        return exercises.filter { exercise in
+        let baseFiltered = exercises.filter { exercise in
             if trendingOnly && !exercise.isTrending {
                 return false
             }
@@ -864,17 +883,19 @@ struct ExercisePickerSheet: View {
             if let selectedEquipment, exercise.equipment != selectedEquipment {
                 return false
             }
-            if !query.isEmpty {
-                let haystack = [
-                    exercise.name,
-                    exercise.notes,
-                    exercise.primaryMuscle.rawValue,
-                    exercise.equipment.rawValue
-                ].joined(separator: " ").lowercased()
-                return haystack.contains(query)
-            }
             return true
         }
+        return ExerciseSearch.filterAndSort(
+            baseFiltered,
+            query: searchText,
+            aliasesProvider: ExerciseCatalog.aliases(for:)
+        )
+    }
+
+    private func aliasHint(for exercise: Exercise) -> String? {
+        guard !exercise.isCustom else { return nil }
+        let aliases = ExerciseCatalog.aliases(for: exercise.id)
+        return aliases.first
     }
 
     var body: some View {
@@ -949,7 +970,7 @@ struct ExercisePickerSheet: View {
                     ForEach(filteredExercises) { exercise in
                         let isAlreadyAdded = excludedExerciseIds.contains(exercise.id)
                         Button {
-                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            HapticManager.light()
                             onSelect(exercise)
                             dismiss()
                         } label: {
@@ -969,6 +990,13 @@ struct ExercisePickerSheet: View {
                                                 .font(.system(size: 10))
                                                 .foregroundStyle(AppTheme.warning)
                                         }
+                                    }
+
+                                    if let hint = aliasHint(for: exercise) {
+                                        Text(hint)
+                                            .font(.caption2)
+                                            .foregroundStyle(AppTheme.textSecondary.opacity(0.85))
+                                            .lineLimit(1)
                                     }
 
                                     HStack(spacing: 6) {
@@ -1038,7 +1066,10 @@ struct ExercisePickerSheet: View {
         tint: Color,
         action: @escaping () -> Void
     ) -> some View {
-        Button(action: action) {
+        Button {
+            HapticManager.selection()
+            action()
+        } label: {
             HStack(spacing: 4) {
                 if let icon {
                     Image(systemName: icon)

@@ -27,11 +27,15 @@ struct HistoryView: View {
                             } label: {
                                 HistorySessionCard(session: session)
                             }
+                            .simultaneousGesture(TapGesture().onEnded {
+                                HapticManager.light()
+                            })
                             .listRowBackground(AppTheme.background)
                             .listRowSeparator(.hidden)
                             .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                 Button(role: .destructive) {
+                                    HapticManager.warning()
                                     sessionToDelete = session
                                 } label: {
                                     Label("Supprimer", systemImage: "trash")
@@ -58,12 +62,14 @@ struct HistoryView: View {
             ) {
                 if let target = sessionToDelete {
                     Button("Supprimer \"\(target.name)\"", role: .destructive) {
+                        HapticManager.warning()
                         modelContext.delete(target)
                         try? modelContext.save()
                         sessionToDelete = nil
                     }
                 }
                 Button("Annuler", role: .cancel) {
+                    HapticManager.light()
                     sessionToDelete = nil
                 }
             } message: {

@@ -11,12 +11,27 @@ struct StatsDashboardView: View {
     )
     private var completedSessions: [WorkoutSession]
 
+    @Query(sort: \MealEntry.date, order: .reverse)
+    private var allMeals: [MealEntry]
+
+    @Query(sort: \BodyweightLog.date, order: .reverse)
+    private var bodyweightLogs: [BodyweightLog]
+
+    @Query(sort: \WeeklyAIReport.createdAt, order: .reverse)
+    private var aiReports: [WeeklyAIReport]
+
+    @State private var profile = UserProfileStore.shared
     @State private var displayedMonth: Date = .now
     @State private var selectedWeekOffset: Int = 0 // 0 = cette semaine, 1 = semaine dernière
     @State private var isLoadingDemo: Bool = false
     @State private var selectedDay: Date? = nil
     @State private var navigatedSession: WorkoutSession? = nil
     @State private var isShowingFullHistory: Bool = false
+
+    @State private var isGeneratingReport: Bool = false
+    @State private var aiErrorMessage: String? = nil
+    @State private var selectedReport: WeeklyAIReport? = nil
+    @State private var reportToDelete: WeeklyAIReport? = nil
 
     private var streak: Int {
         StatsCalculator.currentStreak(in: completedSessions)
@@ -58,6 +73,7 @@ struct StatsDashboardView: View {
                     ScrollView {
                         VStack(spacing: 16) {
                             kpiGrid
+                            weeklyAICoachCard
                             attendanceCalendarCard
                             weeklyVolumeChartCard
                             recentPRsCard
@@ -75,6 +91,30 @@ struct StatsDashboardView: View {
             }
             .sheet(isPresented: $isShowingFullHistory) {
                 HistoryView()
+            }
+            .sheet(item: $selectedReport) { report in
+                WeeklyAIReportSheet(report: report)
+            }
+            .confirmationDialog(
+                "Supprimer ce bilan IA ?",
+                isPresented: Binding(
+                    get: { reportToDelete != nil },
+                    set: { if !$0 { reportToDelete = nil } }
+                ),
+                titleVisibility: .visible
+            ) {
+                if let target = reportToDelete {
+                    Button("Supprimer le bilan", role: .destructive) {
+                        HapticManager.warning()
+                        modelContext.delete(target)
+                        try? modelContext.save()
+                        reportToDelete = nil
+                    }
+                }
+                Button("Annuler", role: .cancel) {
+                    HapticManager.light()
+                    reportToDelete = nil
+                }
             }
         }
         .preferredColorScheme(.dark)
@@ -111,6 +151,7 @@ struct StatsDashboardView: View {
                 isLoadingDemo = true
                 DataSeeder.seedDemoHistory(context: modelContext)
                 try? modelContext.save()
+                HapticManager.success()
                 isLoadingDemo = false
             } label: {
                 HStack(spacing: 8) {
@@ -203,6 +244,225 @@ struct StatsDashboardView: View {
         return "\(StatsCalculator.formatWeight(volume)) kg"
     }
 
+    // MARK: - Weekly AI Coach Card
+
+    private var hasGeminiKey: Bool {
+        guard let key = KeychainHelper.getGeminiAPIKey() else { return false }
+        return !key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private var weeklyAICoachCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .center, spacing: 10) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(AppTheme.accentSecondary.opacity(0.18))
+                        .frame(width: 36, height: 36)
+                    Image(systemName: "sparkles")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(AppTheme.accentSecondary)
+                }
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("BILAN IA DE LA SEMAINE")
+                        .font(.caption.weight(.bold))
+                        .tracking(0.8)
+                        .foregroundStyle(AppTheme.textSecondary)
+                    Text("Coach Gemini · direct & sans filtre")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AppTheme.textPrimary)
+                }
+
+                Spacer()
+
+                if hasGeminiKey {
+                    Text(profile.geminiModel)
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(AppTheme.accentSecondary)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(AppTheme.accentSecondary.opacity(0.14))
+                        .clipShape(Capsule())
+                        .lineLimit(1)
+                }
+            }
+
+            if !hasGeminiKey {
+                HStack(alignment: .top, spacing: 8) {
+                    Image(systemName: "key.fill")
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.warning)
+                        .padding(.top, 2)
+                    Text("Ajoute ta clé API Google Gemini dans **Profil → Coach IA Gemini** pour lancer un bilan hebdomadaire complet (séances, progression, volume et nutrition).")
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.textSecondary)
+                }
+                .padding(10)
+                .background(AppTheme.warning.opacity(0.1))
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            }
+
+            Button {
+                HapticManager.tap()
+                Task {
+                    await runWeeklyCoachAnalysis()
+                }
+            } label: {
+                HStack(spacing: 8) {
+                    if isGeneratingReport {
+                        ProgressView()
+                            .tint(AppTheme.background)
+                        Text("Analyse en cours...")
+                            .fontWeight(.semibold)
+                    } else {
+                        Image(systemName: "bolt.fill")
+                        Text("Lancer le bilan IA")
+                            .fontWeight(.semibold)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .foregroundStyle(AppTheme.background)
+                .background(hasGeminiKey ? AppTheme.accent : AppTheme.surfaceElevated)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+            .disabled(!hasGeminiKey || isGeneratingReport)
+
+            if let aiErrorMessage {
+                HStack(alignment: .top, spacing: 6) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.danger)
+                    Text(aiErrorMessage)
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.danger)
+                }
+            }
+
+            if !aiReports.isEmpty {
+                Divider()
+                    .overlay(AppTheme.border)
+
+                Text("BILANS SAUVEGARDÉS (\(aiReports.count))")
+                    .font(.system(size: 10, weight: .bold))
+                    .tracking(0.6)
+                    .foregroundStyle(AppTheme.textSecondary)
+
+                ForEach(aiReports.prefix(5)) { report in
+                    HStack(spacing: 10) {
+                        Button {
+                            HapticManager.light()
+                            selectedReport = report
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "doc.text.fill")
+                                    .font(.caption)
+                                    .foregroundStyle(AppTheme.accentSecondary)
+                                    .frame(width: 28, height: 28)
+                                    .background(AppTheme.accentSecondary.opacity(0.14))
+                                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Bilan du \(report.createdAt.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale(identifier: "fr_FR"))))")
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(AppTheme.textPrimary)
+                                    Text(report.statsSnapshotSummary)
+                                        .font(.caption2)
+                                        .foregroundStyle(AppTheme.textSecondary)
+                                        .lineLimit(1)
+                                }
+
+                                Spacer()
+
+                                Image(systemName: "chevron.right")
+                                    .font(.caption2)
+                                    .foregroundStyle(AppTheme.textSecondary)
+                            }
+                        }
+                        .buttonStyle(.plain)
+
+                        Button(role: .destructive) {
+                            HapticManager.warning()
+                            reportToDelete = report
+                        } label: {
+                            Image(systemName: "trash")
+                                .font(.caption)
+                                .foregroundStyle(AppTheme.textSecondary.opacity(0.75))
+                                .padding(6)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .padding(10)
+                    .background(AppTheme.surfaceElevated)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                }
+            }
+        }
+        .padding(16)
+        .background(AppTheme.surface)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(AppTheme.accentSecondary.opacity(0.35), lineWidth: 1)
+        )
+    }
+
+    @MainActor
+    private func runWeeklyCoachAnalysis() async {
+        guard hasGeminiKey else {
+            aiErrorMessage = "Clé API Gemini manquante. Configure-la dans Profil → Coach IA Gemini."
+            HapticManager.error()
+            return
+        }
+
+        isGeneratingReport = true
+        aiErrorMessage = nil
+        defer { isGeneratingReport = false }
+
+        let now = Date()
+        let cal = Calendar.current
+        let weekStart = cal.date(byAdding: .day, value: -7, to: now) ?? now
+        let prevWeekStart = cal.date(byAdding: .day, value: -14, to: now) ?? weekStart
+
+        let sessionsThisWeek = completedSessions.filter {
+            let d = $0.endedAt ?? $0.startedAt
+            return d >= weekStart && d <= now
+        }
+        let sessionsPrevWeek = completedSessions.filter {
+            let d = $0.endedAt ?? $0.startedAt
+            return d >= prevWeekStart && d < weekStart
+        }
+        let mealsThisWeek = allMeals.filter {
+            $0.date >= weekStart && $0.date <= now
+        }
+
+        do {
+            let result = try await GeminiService.generateWeeklyCoachReport(
+                sessionsThisWeek: sessionsThisWeek,
+                sessionsPrevWeek: sessionsPrevWeek,
+                mealsThisWeek: mealsThisWeek,
+                bodyweightLogs: bodyweightLogs,
+                profile: profile
+            )
+
+            let report = WeeklyAIReport(
+                weekStart: weekStart,
+                weekEnd: now,
+                createdAt: now,
+                modelUsed: profile.geminiModel,
+                markdownContent: result.markdown,
+                statsSnapshotSummary: result.snapshotSummary
+            )
+            modelContext.insert(report)
+            try? modelContext.save()
+            HapticManager.success()
+            selectedReport = report
+        } catch {
+            aiErrorMessage = error.localizedDescription
+            HapticManager.error()
+        }
+    }
+
     // MARK: - Attendance Calendar
 
     private var attendanceCalendarCard: some View {
@@ -222,6 +482,7 @@ struct StatsDashboardView: View {
 
                 HStack(spacing: 8) {
                     Button {
+                        HapticManager.light()
                         shiftMonth(by: -1)
                     } label: {
                         Image(systemName: "chevron.left")
@@ -233,6 +494,7 @@ struct StatsDashboardView: View {
                     }
 
                     Button {
+                        HapticManager.light()
                         shiftMonth(by: 1)
                     } label: {
                         Image(systemName: "chevron.right")
@@ -288,12 +550,14 @@ struct StatsDashboardView: View {
                             )
                             .contentShape(Circle())
                             .onTapGesture(count: 2) {
+                                HapticManager.tap()
                                 selectedDay = dayStart
                                 if let latest = sessions(on: dayStart).first {
                                     navigatedSession = latest
                                 }
                             }
                             .onTapGesture(count: 1) {
+                                HapticManager.selection()
                                 withAnimation(.snappy) {
                                     if isSelected {
                                         selectedDay = nil
@@ -328,6 +592,7 @@ struct StatsDashboardView: View {
                 }
                 Spacer()
                 Button {
+                    HapticManager.light()
                     isShowingFullHistory = true
                 } label: {
                     HStack(spacing: 4) {
@@ -370,6 +635,7 @@ struct StatsDashboardView: View {
                             }
 
                             Button {
+                                HapticManager.light()
                                 navigatedSession = session
                             } label: {
                                 HStack(spacing: 10) {
@@ -514,6 +780,9 @@ struct StatsDashboardView: View {
                 Text("Semaine dernière").tag(1)
             }
             .pickerStyle(.segmented)
+            .onChange(of: selectedWeekOffset) { _, _ in
+                HapticManager.selection()
+            }
 
             if !hasVolume {
                 VStack(spacing: 8) {
@@ -637,5 +906,174 @@ struct StatsDashboardView: View {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .stroke(AppTheme.border, lineWidth: 1)
         )
+    }
+}
+
+struct WeeklyAIReportSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let report: WeeklyAIReport
+
+    private struct MarkdownBlock: Identifiable {
+        let id: Int
+        let kind: Kind
+
+        enum Kind {
+            case heading(level: Int, text: String)
+            case bullet(text: String)
+            case numbered(prefix: String, text: String)
+            case paragraph(text: String)
+        }
+    }
+
+    private var blocks: [MarkdownBlock] {
+        let lines = report.markdownContent.components(separatedBy: .newlines)
+        var result: [MarkdownBlock] = []
+        var nextId = 0
+
+        for rawLine in lines {
+            let line = rawLine.trimmingCharacters(in: .whitespaces)
+            guard !line.isEmpty else { continue }
+
+            if line.hasPrefix("### ") {
+                result.append(MarkdownBlock(id: nextId, kind: .heading(level: 3, text: String(line.dropFirst(4)))))
+            } else if line.hasPrefix("## ") {
+                result.append(MarkdownBlock(id: nextId, kind: .heading(level: 2, text: String(line.dropFirst(3)))))
+            } else if line.hasPrefix("# ") {
+                result.append(MarkdownBlock(id: nextId, kind: .heading(level: 1, text: String(line.dropFirst(2)))))
+            } else if line.hasPrefix("- ") || line.hasPrefix("* ") {
+                result.append(MarkdownBlock(id: nextId, kind: .bullet(text: String(line.dropFirst(2)))))
+            } else if let dotRange = line.range(of: #"^\d+\.\s+"#, options: .regularExpression) {
+                let prefix = String(line[..<dotRange.upperBound]).trimmingCharacters(in: .whitespaces)
+                let body = String(line[dotRange.upperBound...])
+                result.append(MarkdownBlock(id: nextId, kind: .numbered(prefix: prefix, text: body)))
+            } else {
+                result.append(MarkdownBlock(id: nextId, kind: .paragraph(text: line)))
+            }
+            nextId += 1
+        }
+        return result
+    }
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                AppTheme.background.ignoresSafeArea()
+
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        // Header metadata card
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "sparkles")
+                                        .foregroundStyle(AppTheme.accentSecondary)
+                                    Text("Coach IA · Bilan hebdo")
+                                        .font(.headline.weight(.bold))
+                                        .foregroundStyle(AppTheme.textPrimary)
+                                }
+                                Spacer()
+                                Text(report.modelUsed)
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(AppTheme.accentSecondary)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 4)
+                                    .background(AppTheme.accentSecondary.opacity(0.14))
+                                    .clipShape(Capsule())
+                            }
+
+                            Text(report.createdAt.formatted(.dateTime.weekday(.wide).day().month(.wide).year().hour().minute().locale(Locale(identifier: "fr_FR"))))
+                                .font(.caption)
+                                .foregroundStyle(AppTheme.textSecondary)
+
+                            if !report.statsSnapshotSummary.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                Divider()
+                                    .overlay(AppTheme.border)
+                                Text(report.statsSnapshotSummary)
+                                    .font(.caption.monospacedDigit())
+                                    .foregroundStyle(AppTheme.accent)
+                            }
+                        }
+                        .padding(14)
+                        .background(AppTheme.surface)
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .stroke(AppTheme.accentSecondary.opacity(0.35), lineWidth: 1)
+                        )
+
+                        // Rendered Markdown critique
+                        VStack(alignment: .leading, spacing: 10) {
+                            ForEach(blocks) { block in
+                                switch block.kind {
+                                case .heading(let level, let text):
+                                    Text(styledInline(text))
+                                        .font(level == 1 ? .title3.weight(.bold) : (level == 2 ? .headline.weight(.bold) : .subheadline.weight(.bold)))
+                                        .foregroundStyle(level <= 2 ? AppTheme.accent : AppTheme.textPrimary)
+                                        .padding(.top, level <= 2 ? 6 : 2)
+
+                                case .bullet(let text):
+                                    HStack(alignment: .top, spacing: 8) {
+                                        Circle()
+                                            .fill(AppTheme.accent)
+                                            .frame(width: 5, height: 5)
+                                            .padding(.top, 7)
+                                        Text(styledInline(text))
+                                            .font(.subheadline)
+                                            .foregroundStyle(AppTheme.textPrimary)
+                                    }
+
+                                case .numbered(let prefix, let text):
+                                    HStack(alignment: .top, spacing: 8) {
+                                        Text(prefix)
+                                            .font(.subheadline.weight(.bold).monospacedDigit())
+                                            .foregroundStyle(AppTheme.accentSecondary)
+                                        Text(styledInline(text))
+                                            .font(.subheadline)
+                                            .foregroundStyle(AppTheme.textPrimary)
+                                    }
+
+                                case .paragraph(let text):
+                                    Text(styledInline(text))
+                                        .font(.subheadline)
+                                        .foregroundStyle(AppTheme.textPrimary)
+                                }
+                            }
+                        }
+                        .padding(16)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(AppTheme.surface)
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .stroke(AppTheme.border, lineWidth: 1)
+                        )
+                    }
+                    .padding(16)
+                }
+            }
+            .navigationTitle("Bilan IA")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarColorScheme(.dark, for: .navigationBar)
+            .toolbarBackground(AppTheme.background, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Fermer") {
+                        HapticManager.light()
+                        dismiss()
+                    }
+                    .fontWeight(.semibold)
+                    .foregroundStyle(AppTheme.accent)
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private func styledInline(_ text: String) -> AttributedString {
+        (try? AttributedString(
+            markdown: text,
+            options: AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
+        )) ?? AttributedString(text)
     }
 }

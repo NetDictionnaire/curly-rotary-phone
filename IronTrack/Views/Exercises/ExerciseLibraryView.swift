@@ -20,9 +20,7 @@ struct ExerciseLibraryView: View {
     @State private var exerciseToDelete: Exercise? = nil
 
     private var filteredExercises: [Exercise] {
-        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-
-        return exercises.filter { exercise in
+        let chipFiltered = exercises.filter { exercise in
             if onlyTrending && !exercise.isTrending {
                 return false
             }
@@ -32,20 +30,19 @@ struct ExerciseLibraryView: View {
             if let selectedEquipment, exercise.equipment != selectedEquipment {
                 return false
             }
-            if !query.isEmpty {
-                let haystack = [
-                    exercise.name,
-                    exercise.notes,
-                    exercise.primaryMuscle.rawValue,
-                    exercise.equipment.rawValue
-                ] + exercise.secondaryMuscles.map(\.rawValue)
-
-                if !haystack.contains(where: { $0.lowercased().contains(query) }) {
-                    return false
-                }
-            }
             return true
         }
+
+        let trimmed = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            return chipFiltered
+        }
+
+        return ExerciseSearch.filterAndSort(
+            chipFiltered,
+            query: trimmed,
+            aliasesProvider: ExerciseCatalog.aliases(for:)
+        )
     }
 
     private var hasActiveFilters: Bool {
@@ -96,12 +93,16 @@ struct ExerciseLibraryView: View {
                                 } label: {
                                     ExerciseRowView(exercise: exercise, evaluation: rankMap[exercise.id])
                                 }
+                                .simultaneousGesture(TapGesture().onEnded {
+                                    HapticManager.light()
+                                })
                                 .listRowBackground(AppTheme.background)
                                 .listRowSeparatorTint(AppTheme.border)
                                 .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
                                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                     if exercise.isCustom {
                                         Button(role: .destructive) {
+                                            HapticManager.warning()
                                             exerciseToDelete = exercise
                                         } label: {
                                             Label("Supprimer", systemImage: "trash")
@@ -126,6 +127,7 @@ struct ExerciseLibraryView: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
+                        HapticManager.tap()
                         isShowingCreateSheet = true
                     } label: {
                         Image(systemName: "plus.circle.fill")
@@ -148,12 +150,14 @@ struct ExerciseLibraryView: View {
             ) {
                 if let target = exerciseToDelete {
                     Button("Supprimer \"\(target.name)\"", role: .destructive) {
+                        HapticManager.warning()
                         modelContext.delete(target)
                         try? modelContext.save()
                         exerciseToDelete = nil
                     }
                 }
                 Button("Annuler", role: .cancel) {
+                    HapticManager.light()
                     exerciseToDelete = nil
                 }
             } message: {
@@ -188,13 +192,14 @@ struct ExerciseLibraryView: View {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(AppTheme.textSecondary)
 
-                TextField("Rechercher (nom, muscle, équipement...)", text: $searchText)
+                TextField("Search EN / FR (ex. bench, développé, squat...)", text: $searchText)
                     .foregroundStyle(AppTheme.textPrimary)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
 
                 if !searchText.isEmpty {
                     Button {
+                        HapticManager.light()
                         searchText = ""
                     } label: {
                         Image(systemName: "xmark.circle.fill")
@@ -222,6 +227,7 @@ struct ExerciseLibraryView: View {
                         tint: AppTheme.warning,
                         isSelected: onlyTrending
                     ) {
+                        HapticManager.selection()
                         withAnimation(.snappy) {
                             onlyTrending.toggle()
                         }
@@ -233,6 +239,7 @@ struct ExerciseLibraryView: View {
                         tint: AppTheme.accent,
                         isSelected: selectedMuscle == nil
                     ) {
+                        HapticManager.selection()
                         withAnimation(.snappy) {
                             selectedMuscle = nil
                         }
@@ -245,6 +252,7 @@ struct ExerciseLibraryView: View {
                             tint: Color(hex: muscle.colorHex),
                             isSelected: selectedMuscle == muscle
                         ) {
+                            HapticManager.selection()
                             withAnimation(.snappy) {
                                 selectedMuscle = (selectedMuscle == muscle) ? nil : muscle
                             }
@@ -258,6 +266,7 @@ struct ExerciseLibraryView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     equipmentChip(title: "Tous", icon: "square.grid.2x2", isSelected: selectedEquipment == nil) {
+                        HapticManager.selection()
                         withAnimation(.snappy) {
                             selectedEquipment = nil
                         }
@@ -265,6 +274,7 @@ struct ExerciseLibraryView: View {
 
                     ForEach(Equipment.allCases) { item in
                         equipmentChip(title: item.rawValue, icon: item.icon, isSelected: selectedEquipment == item) {
+                            HapticManager.selection()
                             withAnimation(.snappy) {
                                 selectedEquipment = (selectedEquipment == item) ? nil : item
                             }
@@ -357,6 +367,7 @@ struct ExerciseLibraryView: View {
 
             if hasActiveFilters {
                 Button("Réinitialiser les filtres") {
+                    HapticManager.light()
                     withAnimation(.snappy) {
                         searchText = ""
                         selectedMuscle = nil
@@ -382,6 +393,11 @@ private struct ExerciseRowView: View {
         Color(hex: exercise.primaryMuscle.colorHex)
     }
 
+    private var frenchAliasHint: String? {
+        guard !exercise.isCustom else { return nil }
+        return ExerciseCatalog.aliases(for: exercise.id).first
+    }
+
     var body: some View {
         HStack(spacing: 12) {
             ZStack {
@@ -393,7 +409,7 @@ private struct ExerciseRowView: View {
                     .frame(width: 12, height: 12)
             }
 
-            VStack(alignment: .leading, spacing: 5) {
+            VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
                     Text(exercise.name)
                         .font(.subheadline.weight(.semibold))
@@ -422,6 +438,13 @@ private struct ExerciseRowView: View {
                             .background(AppTheme.accentSecondary.opacity(0.16))
                             .clipShape(Capsule())
                     }
+                }
+
+                if let alias = frenchAliasHint {
+                    Text(alias)
+                        .font(.caption2)
+                        .foregroundStyle(AppTheme.textSecondary.opacity(0.85))
+                        .lineLimit(1)
                 }
 
                 HStack(spacing: 8) {

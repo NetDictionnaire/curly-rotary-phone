@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import UIKit
 import UserNotifications
 
 @MainActor
@@ -47,8 +46,7 @@ final class RestTimerService {
         endDate = Date().addingTimeInterval(TimeInterval(clamped))
         scheduleNotification(in: clamped, exerciseName: exerciseName)
 
-        let generator = UIImpactFeedbackGenerator(style: .light)
-        generator.impactOccurred()
+        HapticManager.light()
 
         startCountdownLoop()
     }
@@ -61,8 +59,7 @@ final class RestTimerService {
             totalSeconds = updated
         }
 
-        let generator = UIImpactFeedbackGenerator(style: .soft)
-        generator.impactOccurred()
+        HapticManager.light()
 
         if updated == 0 {
             if isRunning {
@@ -152,8 +149,7 @@ final class RestTimerService {
         cancelTimerTask()
         cancelNotification()
 
-        let generator = UINotificationFeedbackGenerator()
-        generator.notificationOccurred(.success)
+        HapticManager.timerFinished()
     }
 
     private func cancelTimerTask() {

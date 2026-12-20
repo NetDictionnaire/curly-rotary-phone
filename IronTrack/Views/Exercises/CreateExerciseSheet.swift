@@ -121,6 +121,7 @@ struct CreateExerciseSheet: View {
                                     let muscleColor = Color(hex: muscle.colorHex)
 
                                     Button {
+                                        HapticManager.selection()
                                         if isSelected {
                                             secondaryMuscles.remove(muscle)
                                         } else {
@@ -211,6 +212,7 @@ struct CreateExerciseSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Annuler") {
+                        HapticManager.light()
                         dismiss()
                     }
                     .foregroundStyle(AppTheme.textSecondary)
@@ -237,6 +239,7 @@ struct CreateExerciseSheet: View {
     private func saveExercise() {
         guard canSave else {
             showValidationError = true
+            HapticManager.error()
             return
         }
 
@@ -253,6 +256,7 @@ struct CreateExerciseSheet: View {
 
         modelContext.insert(newExercise)
         try? modelContext.save()
+        HapticManager.success()
         dismiss()
     }
 }

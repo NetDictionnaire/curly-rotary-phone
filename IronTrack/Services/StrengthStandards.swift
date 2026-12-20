@@ -173,7 +173,12 @@ enum StrengthStandards {
         let inter = base.2 * m
         let adv = base.3 * m
         let elite = base.4 * m
-        let eFloor = beg * 0.72
+        let eCap = beg * 0.85
+        let dCap = max(eCap + 0.01, nov * 1.05)
+        let cCap = max(dCap + 0.01, inter * 1.05)
+        let bCap = max(cCap + 0.01, adv * 1.00)
+        let aCap = max(bCap + 0.01, elite * 0.96)
+        let sCap = max(aCap + 0.01, elite * 1.12)
 
         let rank: StrengthRank
         let progressInTier: Double
@@ -181,48 +186,48 @@ enum StrengthStandards {
         let currentThresholdKg: Double
         let nextThresholdKg: Double?
 
-        if safe1RM < eFloor {
+        if safe1RM < eCap {
             rank = .e
             currentThresholdKg = 0
-            nextThresholdKg = eFloor
+            nextThresholdKg = eCap
             nextRank = .d
-            progressInTier = clamp(safe1RM / max(eFloor, 0.01))
-        } else if safe1RM < beg {
+            progressInTier = clamp(safe1RM / max(eCap, 0.01))
+        } else if safe1RM < dCap {
             rank = .d
-            currentThresholdKg = eFloor
-            nextThresholdKg = beg
+            currentThresholdKg = eCap
+            nextThresholdKg = dCap
             nextRank = .c
-            progressInTier = clamp((safe1RM - eFloor) / max(beg - eFloor, 0.01))
-        } else if safe1RM < nov {
+            progressInTier = clamp((safe1RM - eCap) / max(dCap - eCap, 0.01))
+        } else if safe1RM < cCap {
             rank = .c
-            currentThresholdKg = beg
-            nextThresholdKg = nov
+            currentThresholdKg = dCap
+            nextThresholdKg = cCap
             nextRank = .b
-            progressInTier = clamp((safe1RM - beg) / max(nov - beg, 0.01))
-        } else if safe1RM < inter {
+            progressInTier = clamp((safe1RM - dCap) / max(cCap - dCap, 0.01))
+        } else if safe1RM < bCap {
             rank = .b
-            currentThresholdKg = nov
-            nextThresholdKg = inter
+            currentThresholdKg = cCap
+            nextThresholdKg = bCap
             nextRank = .a
-            progressInTier = clamp((safe1RM - nov) / max(inter - nov, 0.01))
-        } else if safe1RM < adv {
+            progressInTier = clamp((safe1RM - cCap) / max(bCap - cCap, 0.01))
+        } else if safe1RM < aCap {
             rank = .a
-            currentThresholdKg = inter
-            nextThresholdKg = adv
+            currentThresholdKg = bCap
+            nextThresholdKg = aCap
             nextRank = .s
-            progressInTier = clamp((safe1RM - inter) / max(adv - inter, 0.01))
-        } else if safe1RM < elite {
+            progressInTier = clamp((safe1RM - bCap) / max(aCap - bCap, 0.01))
+        } else if safe1RM < sCap {
             rank = .s
-            currentThresholdKg = adv
-            nextThresholdKg = elite
+            currentThresholdKg = aCap
+            nextThresholdKg = sCap
             nextRank = .sPlus
-            progressInTier = clamp((safe1RM - adv) / max(elite - adv, 0.01))
+            progressInTier = clamp((safe1RM - aCap) / max(sCap - aCap, 0.01))
         } else {
             rank = .sPlus
-            currentThresholdKg = elite
+            currentThresholdKg = sCap
             nextThresholdKg = nil
             nextRank = nil
-            progressInTier = clamp((safe1RM - elite) / max(elite * 0.25, 1.0))
+            progressInTier = clamp((safe1RM - sCap) / max(sCap * 0.18, 1.0))
         }
 
         let overallProgress = clamp((Double(rank.rawValue) + progressInTier) / Double(StrengthRank.allCases.count))
