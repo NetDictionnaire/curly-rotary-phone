@@ -1,0 +1,91 @@
+name: Build IronTrack IPA
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    name: Build Unsigned iOS IPA
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select latest Xcode
+        run: |
+          echo "Available Xcodes:"
+          ls -d /Applications/Xcode*.app || true
+          xcodebuild -version
+
+      - name: Install XcodeGen
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Generate Xcode project
+        run: xcodegen generate --spec project.yml
+
+      - name: Build IronTrack (Release, iphoneos, unsigned)
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project IronTrack.xcodeproj \
+            -scheme IronTrack \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            clean build
+
+      - name: Package Payload into IronTrack.ipa
+        run: |
+          set -euo pipefail
+          APP_PATH="build/Build/Products/Release-iphoneos/IronTrack.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "ERROR: $APP_PATH not found!"
+            find build/Build/Products -maxdepth 3 || true
+            exit 1
+          fi
+          rm -rf Payload IronTrack.ipa
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/IronTrack.app
+          zip -r -9 IronTrack.ipa Payload
+          ls -lh IronTrack.ipa
+
+      - name: Upload IronTrack.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: IronTrack-ipa
+          path: IronTrack.ipa
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Create or update GitHub Release (on tag or manual dispatch)
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('build-{0}', github.run_number) }}
+          name: ${{ startsWith(github.ref, 'refs/tags/v') && format('IronTrack {0}', github.ref_name) || format('IronTrack Build #{0}', github.run_number) }}
+          body: |
+            Build iOS non signé (`IronTrack.ipa`) prêt pour **LiveContainer** via **SideStore**.
+            
+            ### Installation rapide
+            1. Téléchargez `IronTrack.ipa` ci-dessous.
+            2. Importez-le depuis **SideStore** en choisissant la destination **LiveContainer** (et NON « Installer normalement »).
+          files: IronTrack.ipa
+          prerelease: ${{ github.event_name == 'workflow_dispatch' }}
