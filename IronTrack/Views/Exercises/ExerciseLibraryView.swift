@@ -4,7 +4,14 @@ import SwiftData
 struct ExerciseLibraryView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Exercise.name) private var exercises: [Exercise]
+    @Query(
+        filter: #Predicate<WorkoutSession> { $0.isCompleted },
+        sort: \WorkoutSession.startedAt,
+        order: .reverse
+    )
+    private var completedSessions: [WorkoutSession]
 
+    @State private var profile = UserProfileStore.shared
     @State private var searchText: String = ""
     @State private var selectedMuscle: MuscleGroup? = nil
     @State private var selectedEquipment: Equipment? = nil
@@ -45,6 +52,31 @@ struct ExerciseLibraryView: View {
         selectedMuscle != nil || selectedEquipment != nil || onlyTrending || !searchText.isEmpty
     }
 
+    private func buildRankMap() -> [String: RankEvaluation] {
+        guard !completedSessions.isEmpty else { return [:] }
+        var trainedIds = Set<String>()
+        for session in completedSessions {
+            for ex in session.exercises where ex.sets.contains(where: { $0.isCompleted && $0.weight > 0 && $0.reps > 0 }) {
+                trainedIds.insert(ex.exerciseId)
+            }
+        }
+        guard !trainedIds.isEmpty else { return [:] }
+
+        var map: [String: RankEvaluation] = [:]
+        map.reserveCapacity(trainedIds.count)
+        for exercise in exercises where trainedIds.contains(exercise.id) {
+            if let eval = StrengthStandards.evaluateExerciseBest(
+                exercise: exercise,
+                in: completedSessions,
+                bodyweightKg: profile.bodyweightKg,
+                sex: profile.sex
+            ) {
+                map[exercise.id] = eval
+            }
+        }
+        return map
+    }
+
     var body: some View {
         NavigationStack {
             ZStack {
@@ -56,12 +88,13 @@ struct ExerciseLibraryView: View {
                     if filteredExercises.isEmpty {
                         emptyStateView
                     } else {
+                        let rankMap = buildRankMap()
                         List {
                             ForEach(filteredExercises) { exercise in
                                 NavigationLink {
                                     ExerciseDetailView(exercise: exercise)
                                 } label: {
-                                    ExerciseRowView(exercise: exercise)
+                                    ExerciseRowView(exercise: exercise, evaluation: rankMap[exercise.id])
                                 }
                                 .listRowBackground(AppTheme.background)
                                 .listRowSeparatorTint(AppTheme.border)
@@ -343,6 +376,7 @@ struct ExerciseLibraryView: View {
 
 private struct ExerciseRowView: View {
     let exercise: Exercise
+    let evaluation: RankEvaluation?
 
     private var muscleColor: Color {
         Color(hex: exercise.primaryMuscle.colorHex)
@@ -411,6 +445,10 @@ private struct ExerciseRowView: View {
             }
 
             Spacer(minLength: 4)
+
+            if let evaluation {
+                RankBadgeView(evaluation: evaluation, compact: true)
+            }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)

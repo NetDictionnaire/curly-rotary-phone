@@ -29,7 +29,7 @@ struct ExerciseSeed: Sendable {
     }
 }
 
-/// Catalogue complet de plus de 115 exercices en français avec conseils d'exécution.
+/// Catalogue complet de plus de 125 exercices en français avec conseils d'exécution.
 enum ExerciseCatalog {
     static let all: [ExerciseSeed] = chest + back + shoulders + arms + legs + abs
 
@@ -226,11 +226,11 @@ enum ExerciseCatalog {
         ),
         ExerciseSeed(
             id: "kelso-shrugs",
-            name: "Kelso Shrugs",
+            name: "Kelso Shrugs (Machine)",
             primaryMuscle: .back,
             secondaryMuscles: [.shoulders],
-            equipment: .dumbbell,
-            notes: "Buste appuyé sur un banc incliné, bras tendus. Rétracte uniquement les omoplates vers l'arrière et le haut sans plier les coudes.",
+            equipment: .machine,
+            notes: "Poitrine fermement plaquée au coussin d'une machine de tirage ou T-bar supportée, bras tendus. Rétracte uniquement les omoplates vers l'arrière et le haut sans fléchir les coudes, pause d'une seconde puis laisse-les s'ouvrir complètement.",
             isTrending: true
         ),
         ExerciseSeed(
@@ -382,9 +382,63 @@ enum ExerciseCatalog {
         )
     ]
 
-    // MARK: - Épaules (17)
+    // MARK: - Épaules (23)
 
     private static let shoulders: [ExerciseSeed] = [
+        ExerciseSeed(
+            id: "top-half-seated-dumbbell-shoulder-press",
+            name: "Top Half Seated Dumbbell Shoulder Press",
+            primaryMuscle: .shoulders,
+            secondaryMuscles: [.arms],
+            equipment: .dumbbell,
+            notes: "Dossier à 75–80°. Amplitude partielle sur la moitié supérieure (du haut du front jusqu'au quasi-verrouillage) pour maintenir une tension continue intense sur les deltoïdes latéraux et antérieurs.",
+            isTrending: true
+        ),
+        ExerciseSeed(
+            id: "cuffed-lateral-raise",
+            name: "Cuffed Lateral Raise (poulie)",
+            primaryMuscle: .shoulders,
+            secondaryMuscles: [],
+            equipment: .cable,
+            notes: "Manchette fixée au poignet/avant-bras, poulie à hauteur de main. Supprime la fatigue de la poigne et aligne la résistance avec l'épaule dès le bas du mouvement.",
+            isTrending: true
+        ),
+        ExerciseSeed(
+            id: "cuffed-egyptian-lateral-raise",
+            name: "Cuffed Egyptian Lateral Raise",
+            primaryMuscle: .shoulders,
+            secondaryMuscles: [],
+            equipment: .cable,
+            notes: "Manchette à la poulie basse, corps incliné en tenant le montant. Monte le bras dans le plan scapulaire pour maximiser le bras de levier et l'étirement du deltoïde latéral.",
+            isTrending: true
+        ),
+        ExerciseSeed(
+            id: "cuffed-y-raise",
+            name: "Cuffed Y-Raise (poulie)",
+            primaryMuscle: .shoulders,
+            secondaryMuscles: [.back],
+            equipment: .cable,
+            notes: "Manchettes croisées devant toi sur poulies basses. Lève les bras en Y avec un contrôle fluide pour isoler deltoïdes latéraux et trapèzes inférieurs sans solliciter la poigne.",
+            isTrending: true
+        ),
+        ExerciseSeed(
+            id: "cuffed-rear-delt-fly",
+            name: "Cuffed Rear Delt Fly (poulie)",
+            primaryMuscle: .shoulders,
+            secondaryMuscles: [.back],
+            equipment: .cable,
+            notes: "Manchettes sur poulies croisées à hauteur d'épaules. Ouvre les bras vers l'arrière et l'extérieur en gardant les omoplates stables pour une isolation pure de l'arrière d'épaule.",
+            isTrending: true
+        ),
+        ExerciseSeed(
+            id: "cuffed-front-raise",
+            name: "Cuffed Front Raise (poulie)",
+            primaryMuscle: .shoulders,
+            secondaryMuscles: [.chest],
+            equipment: .cable,
+            notes: "Dos à la poulie basse avec manchette au poignet. Élève le bras devant toi dans un léger arc jusqu'à hauteur d'épaules, tension continue dès la position basse.",
+            isTrending: true
+        ),
         ExerciseSeed(
             id: "egyptian-lateral-raise",
             name: "Egyptian Lateral Raise (poulie basse)",
@@ -528,9 +582,54 @@ enum ExerciseCatalog {
         )
     ]
 
-    // MARK: - Bras (23)
+    // MARK: - Bras (28)
 
     private static let arms: [ExerciseSeed] = [
+        ExerciseSeed(
+            id: "recline-dumbbell-curl",
+            name: "Recline Dumbbell Curl (banc incliné)",
+            primaryMuscle: .arms,
+            secondaryMuscles: [],
+            equipment: .dumbbell,
+            notes: "Assis bien adossé sur un banc incliné (45–60°), épaules en arrière. Garde les coudes verticaux et fixes pour placer la longue portion du biceps en étirement maximal dès le bas.",
+            isTrending: true
+        ),
+        ExerciseSeed(
+            id: "cuffed-bayesian-cable-curl",
+            name: "Cuffed Bayesian Cable Curl",
+            primaryMuscle: .arms,
+            secondaryMuscles: [],
+            equipment: .cable,
+            notes: "Dos à la poulie basse, manchette attachée au poignet ou avant-bras. Élimine la fatigue du grip et garde le coude en arrière du buste pour un étirement optimal du biceps.",
+            isTrending: true
+        ),
+        ExerciseSeed(
+            id: "cuffed-triceps-extension",
+            name: "Cuffed Triceps Extension (poulie)",
+            primaryMuscle: .arms,
+            secondaryMuscles: [],
+            equipment: .cable,
+            notes: "Manchette sur poulie haute, coude calé près du buste. Pousse vers le bas en verrouillant complètement l'extension sans tension inutile dans le poignet.",
+            isTrending: true
+        ),
+        ExerciseSeed(
+            id: "cuffed-overhead-triceps-extension",
+            name: "Cuffed Overhead Triceps Extension",
+            primaryMuscle: .arms,
+            secondaryMuscles: [],
+            equipment: .cable,
+            notes: "Dos à la poulie avec manchette, bras au-dessus de la tête. Étire profondément la longue portion du triceps derrière la nuque puis étends proprement le coude.",
+            isTrending: true
+        ),
+        ExerciseSeed(
+            id: "cuffed-cross-body-extension",
+            name: "Cuffed Cross-Body Cable Extension",
+            primaryMuscle: .arms,
+            secondaryMuscles: [],
+            equipment: .cable,
+            notes: "Manchette à la poulie haute, bras en travers du torse. Aligne parfaitement le câble avec l'avant-bras pour une extension du triceps fluide et sans limite de grip.",
+            isTrending: true
+        ),
         ExerciseSeed(
             id: "jm-press-barre",
             name: "JM Press (Barre)",
@@ -725,9 +824,27 @@ enum ExerciseCatalog {
         )
     ]
 
-    // MARK: - Jambes (23)
+    // MARK: - Jambes (25)
 
     private static let legs: [ExerciseSeed] = [
+        ExerciseSeed(
+            id: "cuffed-cable-kickback",
+            name: "Cuffed Cable Glute Kickback",
+            primaryMuscle: .legs,
+            secondaryMuscles: [],
+            equipment: .cable,
+            notes: "Manchette de cheville sur poulie basse, buste légèrement incliné et gainé. Étends la hanche vers l'arrière et légèrement vers l'extérieur en contractant fort le grand fessier sans cambrer.",
+            isTrending: true
+        ),
+        ExerciseSeed(
+            id: "cuffed-cable-hip-abduction",
+            name: "Cuffed Cable Hip Abduction",
+            primaryMuscle: .legs,
+            secondaryMuscles: [],
+            equipment: .cable,
+            notes: "Manchette à la cheville, appui stable sur le montant. Écarte la jambe sur le côté et légèrement vers l'arrière pour isoler le moyen fessier avec une tension constante.",
+            isTrending: true
+        ),
         ExerciseSeed(
             id: "pendulum-squat",
             name: "Pendulum Squat",

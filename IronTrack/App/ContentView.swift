@@ -54,12 +54,12 @@ struct ContentView: View {
                 }
                 .tag(3)
 
-            HistoryView()
+            ProfileRanksView()
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     floatingOverlay(for: 4)
                 }
                 .tabItem {
-                    Label("Historique", systemImage: "clock.arrow.circlepath")
+                    Label("Profil", systemImage: "trophy.fill")
                 }
                 .tag(4)
         }

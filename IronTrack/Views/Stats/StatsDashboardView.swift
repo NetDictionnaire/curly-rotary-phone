@@ -14,6 +14,9 @@ struct StatsDashboardView: View {
     @State private var displayedMonth: Date = .now
     @State private var selectedWeekOffset: Int = 0 // 0 = cette semaine, 1 = semaine dernière
     @State private var isLoadingDemo: Bool = false
+    @State private var selectedDay: Date? = nil
+    @State private var navigatedSession: WorkoutSession? = nil
+    @State private var isShowingFullHistory: Bool = false
 
     private var streak: Int {
         StatsCalculator.currentStreak(in: completedSessions)
@@ -67,6 +70,12 @@ struct StatsDashboardView: View {
             .toolbarColorScheme(.dark, for: .navigationBar)
             .toolbarBackground(AppTheme.background, for: .navigationBar)
             .toolbarBackground(.visible, for: .navigationBar)
+            .navigationDestination(item: $navigatedSession) { session in
+                SessionDetailView(session: session)
+            }
+            .sheet(isPresented: $isShowingFullHistory) {
+                HistoryView()
+            }
         }
         .preferredColorScheme(.dark)
     }
@@ -252,26 +261,47 @@ struct StatsDashboardView: View {
                         let dayStart = Calendar.current.startOfDay(for: date)
                         let isWorkoutDay = monthWorkoutDays.contains(dayStart)
                         let isToday = Calendar.current.isDateInToday(date)
+                        let isSelected = selectedDay.map { Calendar.current.isDate($0, inSameDayAs: dayStart) } ?? false
 
                         Text("\(Calendar.current.component(.day, from: date))")
-                            .font(.caption.weight(isWorkoutDay || isToday ? .bold : .medium).monospacedDigit())
+                            .font(.caption.weight(isWorkoutDay || isToday || isSelected ? .bold : .medium).monospacedDigit())
                             .frame(width: 34, height: 34)
-                            .foregroundStyle(isWorkoutDay ? AppTheme.background : (isToday ? AppTheme.accent : AppTheme.textPrimary))
+                            .foregroundStyle(isWorkoutDay ? AppTheme.background : (isToday || isSelected ? AppTheme.accent : AppTheme.textPrimary))
                             .background(
                                 ZStack {
                                     if isWorkoutDay {
                                         Circle()
                                             .fill(AppTheme.accent)
                                             .shadow(color: AppTheme.accent.opacity(0.55), radius: 6)
-                                    } else if isToday {
+                                    } else if isToday || isSelected {
                                         Circle()
                                             .fill(AppTheme.surfaceElevated)
-                                            .overlay(
-                                                Circle().stroke(AppTheme.accent, lineWidth: 1.5)
-                                            )
+                                    }
+                                    if isSelected {
+                                        Circle()
+                                            .stroke(isWorkoutDay ? AppTheme.textPrimary : AppTheme.accent, lineWidth: 2)
+                                    } else if isToday && !isWorkoutDay {
+                                        Circle()
+                                            .stroke(AppTheme.accent, lineWidth: 1.5)
                                     }
                                 }
                             )
+                            .contentShape(Circle())
+                            .onTapGesture(count: 2) {
+                                selectedDay = dayStart
+                                if let latest = sessions(on: dayStart).first {
+                                    navigatedSession = latest
+                                }
+                            }
+                            .onTapGesture(count: 1) {
+                                withAnimation(.snappy) {
+                                    if isSelected {
+                                        selectedDay = nil
+                                    } else {
+                                        selectedDay = dayStart
+                                    }
+                                }
+                            }
                     } else {
                         Color.clear
                             .frame(width: 34, height: 34)
@@ -279,7 +309,7 @@ struct StatsDashboardView: View {
                 }
             }
 
-            HStack(spacing: 16) {
+            HStack(spacing: 14) {
                 HStack(spacing: 6) {
                     Circle()
                         .fill(AppTheme.accent)
@@ -288,7 +318,6 @@ struct StatsDashboardView: View {
                         .font(.caption)
                         .foregroundStyle(AppTheme.textSecondary)
                 }
-                Spacer()
                 HStack(spacing: 6) {
                     Circle()
                         .stroke(AppTheme.accent, lineWidth: 1.5)
@@ -296,6 +325,101 @@ struct StatsDashboardView: View {
                     Text("Aujourd'hui")
                         .font(.caption)
                         .foregroundStyle(AppTheme.textSecondary)
+                }
+                Spacer()
+                Button {
+                    isShowingFullHistory = true
+                } label: {
+                    HStack(spacing: 4) {
+                        Text("Tout voir")
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 10, weight: .bold))
+                    }
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppTheme.accent)
+                }
+                .buttonStyle(.plain)
+            }
+
+            if let selectedDay {
+                let daySessions = sessions(on: selectedDay)
+
+                Divider()
+                    .overlay(AppTheme.border)
+
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text(selectedDayTitle(for: selectedDay))
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(AppTheme.textPrimary)
+                        Spacer()
+                        Text("Double-tap pour ouvrir")
+                            .font(.caption2)
+                            .foregroundStyle(AppTheme.textSecondary.opacity(0.8))
+                    }
+
+                    if daySessions.isEmpty {
+                        Text("Aucune séance enregistrée ce jour-là.")
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.textSecondary)
+                            .padding(.vertical, 6)
+                    } else {
+                        ForEach(daySessions) { session in
+                            let prCount = session.exercises.reduce(0) { acc, ex in
+                                acc + ex.sets.filter { $0.isCompleted && $0.isPR }.count
+                            }
+
+                            Button {
+                                navigatedSession = session
+                            } label: {
+                                HStack(spacing: 10) {
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        HStack(spacing: 6) {
+                                            Text(session.name)
+                                                .font(.subheadline.weight(.bold))
+                                                .foregroundStyle(AppTheme.textPrimary)
+                                                .lineLimit(1)
+
+                                            if prCount > 0 {
+                                                HStack(spacing: 2) {
+                                                    Image(systemName: "trophy.fill")
+                                                    Text("\(prCount)")
+                                                }
+                                                .font(.system(size: 10, weight: .bold))
+                                                .foregroundStyle(Color(hex: "#FFD60A"))
+                                                .padding(.horizontal, 6)
+                                                .padding(.vertical, 2)
+                                                .background(Color(hex: "#FFD60A").opacity(0.16))
+                                                .clipShape(Capsule())
+                                            }
+                                        }
+
+                                        HStack(spacing: 10) {
+                                            Label(StatsCalculator.formatDuration(session.durationSeconds), systemImage: "clock")
+                                            Label("\(StatsCalculator.formatWeight(session.totalVolume)) kg", systemImage: "scalemass")
+                                            Label("\(session.totalSetsCompleted) s.", systemImage: "checkmark.circle")
+                                        }
+                                        .font(.caption2.monospacedDigit())
+                                        .foregroundStyle(AppTheme.textSecondary)
+                                    }
+
+                                    Spacer()
+
+                                    Image(systemName: "chevron.right")
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(AppTheme.textSecondary)
+                                }
+                                .padding(10)
+                                .background(AppTheme.surfaceElevated)
+                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        .stroke(AppTheme.border, lineWidth: 1)
+                                )
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
                 }
             }
         }
@@ -327,6 +451,19 @@ struct StatsDashboardView: View {
     private func monthTitle(for date: Date) -> String {
         let formatted = date.formatted(.dateTime.month(.wide).year().locale(Locale(identifier: "fr_FR")))
         return formatted.prefix(1).uppercased() + formatted.dropFirst()
+    }
+
+    private func selectedDayTitle(for date: Date) -> String {
+        let formatted = date.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "fr_FR")))
+        return formatted.prefix(1).uppercased() + formatted.dropFirst()
+    }
+
+    private func sessions(on day: Date) -> [WorkoutSession] {
+        let calendar = Calendar.current
+        return completedSessions.filter { session in
+            let sessionDate = session.endedAt ?? session.startedAt
+            return calendar.isDate(sessionDate, inSameDayAs: day)
+        }
     }
 
     private func calendarCells(for date: Date) -> [Date?] {

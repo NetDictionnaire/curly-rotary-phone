@@ -16,6 +16,7 @@ struct ActiveWorkoutView: View {
     @State private var showFinishConfirmation = false
     @State private var showDiscardConfirmation = false
     @State private var showSessionNotes = false
+    @State private var summaryPayload: WorkoutSummaryPayload?
 
     var body: some View {
         NavigationStack {
@@ -107,13 +108,43 @@ struct ActiveWorkoutView: View {
             .alert("Terminer la séance ?", isPresented: $showFinishConfirmation) {
                 Button("Continuer", role: .cancel) {}
                 Button("Terminer") {
+                    guard let session = workoutVM.activeSession else { return }
+                    let profile = UserProfileStore.shared
+                    let capturedName = session.name
+                    let capturedDuration = workoutVM.elapsedSeconds
+                    let capturedVolume = session.totalVolume
+                    let capturedSets = session.totalSetsCompleted
+                    let deltas = StrengthStandards.evaluateSessionDeltas(
+                        session: session,
+                        allSessions: allSessions,
+                        bodyweightKg: profile.bodyweightKg,
+                        sex: profile.sex
+                    )
                     workoutVM.finishWorkout(context: context, timer: restTimer)
+                    summaryPayload = WorkoutSummaryPayload(
+                        sessionName: capturedName,
+                        durationSeconds: capturedDuration,
+                        totalVolume: capturedVolume,
+                        totalSets: capturedSets,
+                        deltas: deltas
+                    )
                 }
             } message: {
                 if let session = workoutVM.activeSession {
                     Text(
                         "\(session.totalSetsCompleted) séries · \(StatsCalculator.formatWeight(session.totalVolume)) kg de volume · \(workoutVM.formattedElapsed)"
                     )
+                }
+            }
+            .sheet(item: $summaryPayload) { payload in
+                WorkoutSummarySheet(
+                    sessionName: payload.sessionName,
+                    durationSeconds: payload.durationSeconds,
+                    totalVolume: payload.totalVolume,
+                    totalSets: payload.totalSets,
+                    deltas: payload.deltas
+                ) {
+                    summaryPayload = nil
                 }
             }
             .alert("Annuler la séance ?", isPresented: $showDiscardConfirmation) {
@@ -421,6 +452,17 @@ struct ActiveWorkoutView: View {
     }
 }
 
+// MARK: - Summary Payload
+
+private struct WorkoutSummaryPayload: Identifiable {
+    let id = UUID()
+    let sessionName: String
+    let durationSeconds: TimeInterval
+    let totalVolume: Double
+    let totalSets: Int
+    let deltas: [ExerciseRankDelta]
+}
+
 // MARK: - Session Header Card
 
 private struct SessionHeaderCard: View {
@@ -674,7 +716,7 @@ private struct ExerciseCardView: View {
                 Text("KG")
                     .frame(maxWidth: .infinity)
                 Text("REPS")
-                    .frame(width: 54)
+                    .frame(width: 58)
                 Text("INT.")
                     .frame(width: 34)
                 Text("OK")

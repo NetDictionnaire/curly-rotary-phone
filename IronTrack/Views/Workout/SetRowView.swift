@@ -12,17 +12,12 @@ struct SetRowView: View {
     let onCommit: () -> Void
 
     @State private var weightText: String = ""
-    @State private var repsText: String = ""
+    @State private var showRepsPicker: Bool = false
     @State private var showIntensitySheet: Bool = false
     @State private var dragOffset: CGFloat = 0
     @State private var isDeleteRevealed: Bool = false
 
-    @FocusState private var focusedField: Field?
-
-    private enum Field {
-        case weight
-        case reps
-    }
+    @FocusState private var isWeightFocused: Bool
 
     private let revealWidth: CGFloat = 68
 
@@ -119,7 +114,7 @@ struct SetRowView: View {
                 HStack(spacing: 2) {
                     TextField("0", text: $weightText)
                         .keyboardType(.decimalPad)
-                        .focused($focusedField, equals: .weight)
+                        .focused($isWeightFocused)
                         .font(.system(size: 15, weight: .semibold, design: .monospaced))
                         .foregroundStyle(AppTheme.textPrimary)
                         .multilineTextAlignment(.center)
@@ -142,27 +137,26 @@ struct SetRowView: View {
                 .overlay(
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
                         .stroke(
-                            focusedField == .weight ? AppTheme.accentSecondary : (set.isCompleted ? AppTheme.accent.opacity(0.35) : AppTheme.border),
+                            isWeightFocused ? AppTheme.accentSecondary : (set.isCompleted ? AppTheme.accent.opacity(0.35) : AppTheme.border),
                             lineWidth: 1
                         )
                 )
 
-                // Reps input
-                TextField("0", text: $repsText)
-                    .keyboardType(.numberPad)
-                    .focused($focusedField, equals: .reps)
-                    .font(.system(size: 15, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(AppTheme.textPrimary)
-                    .multilineTextAlignment(.center)
-                    .onChange(of: repsText) { _, newValue in
-                        let filtered = newValue.filter { $0.isNumber }
-                        if filtered != newValue {
-                            repsText = filtered
-                        }
-                        set.reps = Int(filtered) ?? 0
-                        onCommit()
+                // Reps wheel picker pill button
+                Button {
+                    isWeightFocused = false
+                    showRepsPicker = true
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                } label: {
+                    HStack(spacing: 3) {
+                        Text(set.reps > 0 ? "\(set.reps)" : "—")
+                            .font(.system(size: 15, weight: .semibold, design: .monospaced))
+                            .foregroundStyle(set.reps > 0 ? AppTheme.textPrimary : AppTheme.textSecondary)
+                        Image(systemName: "chevron.up.chevron.down")
+                            .font(.system(size: 8, weight: .bold))
+                            .foregroundStyle(AppTheme.textSecondary.opacity(0.7))
                     }
-                    .frame(width: 54, height: 36)
+                    .frame(width: 58, height: 36)
                     .background(
                         set.isCompleted ? AppTheme.accent.opacity(0.12) : AppTheme.surface,
                         in: RoundedRectangle(cornerRadius: 8, style: .continuous)
@@ -170,14 +164,17 @@ struct SetRowView: View {
                     .overlay(
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
                             .stroke(
-                                focusedField == .reps ? AppTheme.accentSecondary : (set.isCompleted ? AppTheme.accent.opacity(0.35) : AppTheme.border),
+                                showRepsPicker ? AppTheme.accentSecondary : (set.isCompleted ? AppTheme.accent.opacity(0.35) : AppTheme.border),
                                 lineWidth: 1
                             )
                     )
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Choisir le nombre de répétitions")
 
                 // Optional RPE/RIR compact button
                 Button {
-                    focusedField = nil
+                    isWeightFocused = false
                     showIntensitySheet = true
                 } label: {
                     if let badge = intensityBadgeText {
@@ -209,7 +206,7 @@ struct SetRowView: View {
 
                 // Big thumb-friendly checkmark button
                 Button {
-                    focusedField = nil
+                    isWeightFocused = false
                     fillFromPreviousIfEmpty()
                     onToggleComplete()
                 } label: {
@@ -279,12 +276,18 @@ struct SetRowView: View {
             syncTextFromModel()
         }
         .onChange(of: set.weight) { _, newValue in
-            guard focusedField != .weight else { return }
+            guard !isWeightFocused else { return }
             weightText = newValue > 0 ? StatsCalculator.formatWeight(newValue) : ""
         }
-        .onChange(of: set.reps) { _, newValue in
-            guard focusedField != .reps else { return }
-            repsText = newValue > 0 ? "\(newValue)" : ""
+        .sheet(isPresented: $showRepsPicker) {
+            RepsWheelPickerSheet(
+                reps: $set.reps,
+                suggestedReps: previousReps
+            ) {
+                onCommit()
+            }
+            .presentationDetents([.height(360)])
+            .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $showIntensitySheet) {
             IntensityPickerSheet(rpe: $set.rpe, rir: $set.rir) {
@@ -297,7 +300,6 @@ struct SetRowView: View {
 
     private func syncTextFromModel() {
         weightText = set.weight > 0 ? StatsCalculator.formatWeight(set.weight) : ""
-        repsText = set.reps > 0 ? "\(set.reps)" : ""
     }
 
     private func fillFromPreviousIfAvailable() {
@@ -309,7 +311,6 @@ struct SetRowView: View {
         }
         if let prevR = previousReps, prevR > 0 {
             set.reps = prevR
-            repsText = "\(prevR)"
             didChange = true
         }
         if didChange {
@@ -327,7 +328,6 @@ struct SetRowView: View {
         }
         if set.reps == 0, let prevR = previousReps, prevR > 0 {
             set.reps = prevR
-            repsText = "\(prevR)"
             didChange = true
         }
         if didChange {

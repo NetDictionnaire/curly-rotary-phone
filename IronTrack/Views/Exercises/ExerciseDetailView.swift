@@ -11,6 +11,17 @@ struct ExerciseDetailView: View {
     @State private var selectedMetric: ProgressionMetric = .estimated1RM
     @State private var selectedFormula: OneRMFormula = .epley
     @State private var selectedDate: Date? = nil
+    @State private var profile = UserProfileStore.shared
+
+    private var rankEvaluation: RankEvaluation? {
+        StrengthStandards.evaluateExerciseBest(
+            exercise: exercise,
+            in: allSessions,
+            bodyweightKg: profile.bodyweightKg,
+            sex: profile.sex,
+            formula: selectedFormula
+        )
+    }
 
     private var historyPoints: [StatsCalculator.ExerciseHistoryPoint] {
         StatsCalculator.exerciseHistory(
@@ -54,6 +65,10 @@ struct ExerciseDetailView: View {
             ScrollView {
                 VStack(spacing: 16) {
                     headerCard
+
+                    if let evaluation = rankEvaluation {
+                        strengthRankCard(evaluation)
+                    }
 
                     if historyPoints.isEmpty {
                         emptyHistoryCard
@@ -178,6 +193,52 @@ struct ExerciseDetailView: View {
         .padding(.vertical, 4)
         .background(color.opacity(0.14))
         .clipShape(Capsule())
+    }
+
+    // MARK: - Strength Rank Card
+
+    private func strengthRankCard(_ evaluation: RankEvaluation) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("RANG STRENGTH LEVEL")
+                        .font(.caption.weight(.bold))
+                        .tracking(0.8)
+                        .foregroundStyle(AppTheme.textSecondary)
+
+                    HStack(spacing: 8) {
+                        Text(String(format: "%.2f × PDC", evaluation.bodyweightRatio))
+                            .font(.subheadline.weight(.bold).monospacedDigit())
+                            .foregroundStyle(AppTheme.textPrimary)
+                        Text("• 1RM \(StatsCalculator.formatWeight(evaluation.estimated1RM)) kg")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(AppTheme.textSecondary)
+                    }
+                }
+
+                Spacer()
+
+                RankBadgeView(evaluation: evaluation)
+            }
+
+            RankProgressPillBar(evaluation: evaluation, height: 10, showLabels: true)
+
+            HStack(spacing: 6) {
+                Image(systemName: evaluation.isEstimated ? "waveform.path.ecg" : "checkmark.seal.fill")
+                    .font(.caption2)
+                    .foregroundStyle(evaluation.isEstimated ? AppTheme.warning : AppTheme.accent)
+                Text(evaluation.sourceNote)
+                    .font(.caption2)
+                    .foregroundStyle(AppTheme.textSecondary)
+            }
+        }
+        .padding(16)
+        .background(AppTheme.surface)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(evaluation.rank.color.opacity(0.4), lineWidth: 1)
+        )
     }
 
     // MARK: - PR Highlight Cards
