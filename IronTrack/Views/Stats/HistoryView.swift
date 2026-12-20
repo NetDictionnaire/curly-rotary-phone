@@ -218,7 +218,7 @@ struct SessionDetailView: View {
                 VStack(spacing: 16) {
                     // Summary KPI Card
                     VStack(alignment: .leading, spacing: 12) {
-                        Text(session.startedAt.formatted(.dateTime.weekday(.wide).day().month(.long).year().hour().minute().locale(Locale(identifier: "fr_FR"))))
+                        Text(session.startedAt.formatted(.dateTime.weekday(.wide).day().month(.wide).year().hour().minute().locale(Locale(identifier: "fr_FR"))))
                             .font(.subheadline)
                             .foregroundStyle(AppTheme.textSecondary)
 

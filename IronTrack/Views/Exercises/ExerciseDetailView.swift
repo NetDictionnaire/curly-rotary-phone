@@ -457,14 +457,14 @@ struct ExerciseDetailView: View {
                 .tracking(0.8)
                 .foregroundStyle(AppTheme.textSecondary)
 
-            ForEach(historyPoints.reversed()) { point in
+            ForEach(Array(historyPoints.reversed())) { point in
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(point.sessionName)
                                 .font(.subheadline.weight(.bold))
                                 .foregroundStyle(AppTheme.textPrimary)
-                            Text(point.date.formatted(.dateTime.weekday(.wide).day().month(.long).year().locale(Locale(identifier: "fr_FR"))))
+                            Text(point.date.formatted(.dateTime.weekday(.wide).day().month(.wide).year().locale(Locale(identifier: "fr_FR"))))
                                 .font(.caption)
                                 .foregroundStyle(AppTheme.textSecondary)
                         }
