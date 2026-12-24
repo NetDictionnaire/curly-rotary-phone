@@ -5,13 +5,15 @@ import UIKit
 @main
 struct IronTrackApp: App {
     let modelContainer: ModelContainer
+    private let schema: Schema
 
+    @Environment(\.scenePhase) private var scenePhase
     @State private var workoutVM = ActiveWorkoutViewModel()
     @State private var restTimer = RestTimerService()
     @State private var didBootstrap = false
 
     init() {
-        let schema = Schema([
+        let appSchema = Schema([
             Exercise.self,
             WorkoutTemplate.self,
             TemplateExercise.self,
@@ -23,14 +25,8 @@ struct IronTrackApp: App {
             BodyweightLog.self,
             WeeklyAIReport.self
         ])
-
-        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
-
-        do {
-            self.modelContainer = try ModelContainer(for: schema, configurations: [configuration])
-        } catch {
-            fatalError("Impossible d'initialiser SwiftData pour IronTrack : \(error.localizedDescription)")
-        }
+        self.schema = appSchema
+        self.modelContainer = IronTrackBackupManager.makeModelContainer(schema: appSchema)
 
         Self.configureAppearance()
     }
@@ -45,6 +41,13 @@ struct IronTrackApp: App {
                 .onAppear {
                     bootstrapIfNeeded()
                 }
+                .onChange(of: scenePhase) { _, newPhase in
+                    if newPhase == .inactive || newPhase == .background {
+                        let context = modelContainer.mainContext
+                        try? context.save()
+                        IronTrackBackupManager.saveAutoBackup(context: context, forceDailyCheck: true)
+                    }
+                }
         }
         .modelContainer(modelContainer)
     }
@@ -55,8 +58,10 @@ struct IronTrackApp: App {
         didBootstrap = true
 
         let context = modelContainer.mainContext
+        IronTrackBackupManager.bootstrapRecoveryIfNeeded(schema: schema, context: context)
         DataSeeder.seedIfNeeded(context: context)
         workoutVM.resumeUnfinishedSessionIfNeeded(context: context)
+        IronTrackBackupManager.markBootstrapFinishedAndSaveInitialBackup(context: context)
     }
 
     private static func configureAppearance() {

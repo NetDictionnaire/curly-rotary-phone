@@ -256,6 +256,7 @@ struct CreateExerciseSheet: View {
 
         modelContext.insert(newExercise)
         try? modelContext.save()
+        IronTrackBackupManager.scheduleAutoBackup(context: modelContext)
         HapticManager.success()
         dismiss()
     }

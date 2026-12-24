@@ -595,6 +595,7 @@ struct BarcodeScannerView: View {
         )
         modelContext.insert(entry)
         try? modelContext.save()
+        IronTrackBackupManager.scheduleAutoBackup(context: modelContext)
         HapticManager.success()
         onLogged?("Scanné : \(product.name)")
         dismiss()
@@ -615,6 +616,7 @@ struct BarcodeScannerView: View {
         )
         modelContext.insert(favorite)
         try? modelContext.save()
+        IronTrackBackupManager.scheduleAutoBackup(context: modelContext)
         HapticManager.success()
         withAnimation(.snappy) {
             savedFavoriteFeedback = true

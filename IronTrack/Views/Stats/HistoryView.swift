@@ -65,6 +65,7 @@ struct HistoryView: View {
                         HapticManager.warning()
                         modelContext.delete(target)
                         try? modelContext.save()
+                        IronTrackBackupManager.scheduleAutoBackup(context: modelContext)
                         sessionToDelete = nil
                     }
                 }

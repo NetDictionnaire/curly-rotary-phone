@@ -529,6 +529,7 @@ struct AddEditMealSheet: View {
                 modelContext.insert(favorite)
             }
             try? modelContext.save()
+            IronTrackBackupManager.scheduleAutoBackup(context: modelContext)
             HapticManager.success()
             onSaved?(saveAsFavoriteToo ? "Repas ajouté & sauvé en favori" : "Repas ajouté : \(trimmedName)")
 
@@ -544,6 +545,7 @@ struct AddEditMealSheet: View {
             meal.sodiumMg = max(0, parsedSodium)
             meal.potassiumMg = max(0, parsedPotassium)
             try? modelContext.save()
+            IronTrackBackupManager.scheduleAutoBackup(context: modelContext)
             HapticManager.success()
             onSaved?("Repas mis à jour")
 
@@ -562,6 +564,7 @@ struct AddEditMealSheet: View {
             )
             modelContext.insert(favorite)
             try? modelContext.save()
+            IronTrackBackupManager.scheduleAutoBackup(context: modelContext)
             HapticManager.success()
             onSaved?("Favori créé : \(trimmedName)")
 
@@ -577,6 +580,7 @@ struct AddEditMealSheet: View {
             fav.sodiumMg = max(0, parsedSodium)
             fav.potassiumMg = max(0, parsedPotassium)
             try? modelContext.save()
+            IronTrackBackupManager.scheduleAutoBackup(context: modelContext)
             HapticManager.success()
             onSaved?("Favori mis à jour")
         }
@@ -589,12 +593,14 @@ struct AddEditMealSheet: View {
         case .editMeal(let meal):
             modelContext.delete(meal)
             try? modelContext.save()
+            IronTrackBackupManager.scheduleAutoBackup(context: modelContext)
             HapticManager.warning()
             onSaved?("Repas supprimé")
             dismiss()
         case .editFavorite(let fav):
             modelContext.delete(fav)
             try? modelContext.save()
+            IronTrackBackupManager.scheduleAutoBackup(context: modelContext)
             HapticManager.warning()
             onSaved?("Favori supprimé")
             dismiss()

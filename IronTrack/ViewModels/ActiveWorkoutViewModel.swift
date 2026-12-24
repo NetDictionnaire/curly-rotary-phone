@@ -300,6 +300,7 @@ final class ActiveWorkoutViewModel {
 
     func saveContext(_ context: ModelContext) {
         try? context.save()
+        IronTrackBackupManager.scheduleAutoBackup(context: context)
     }
 
     func dismissPRBanner() {

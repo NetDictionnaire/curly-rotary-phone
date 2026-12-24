@@ -904,6 +904,7 @@ struct NutritionDashboardView: View {
         )
         modelContext.insert(entry)
         try? modelContext.save()
+        IronTrackBackupManager.scheduleAutoBackup(context: modelContext)
         HapticManager.success()
         showToast("Ajouté : \(fav.name)")
     }
@@ -923,6 +924,7 @@ struct NutritionDashboardView: View {
         )
         modelContext.insert(favorite)
         try? modelContext.save()
+        IronTrackBackupManager.scheduleAutoBackup(context: modelContext)
         HapticManager.success()
         showToast("Sauvé en favori : \(meal.name)")
     }
@@ -930,6 +932,7 @@ struct NutritionDashboardView: View {
     private func deleteMeal(_ meal: MealEntry) {
         modelContext.delete(meal)
         try? modelContext.save()
+        IronTrackBackupManager.scheduleAutoBackup(context: modelContext)
         HapticManager.warning()
         showToast("Repas supprimé")
     }
@@ -937,6 +940,7 @@ struct NutritionDashboardView: View {
     private func deleteFavorite(_ fav: FavoriteMeal) {
         modelContext.delete(fav)
         try? modelContext.save()
+        IronTrackBackupManager.scheduleAutoBackup(context: modelContext)
         HapticManager.warning()
         showToast("Favori supprimé")
     }
@@ -1287,6 +1291,7 @@ struct AddBodyweightSheet: View {
         modelContext.insert(log)
         profile.bodyweightKg = value
         try? modelContext.save()
+        IronTrackBackupManager.scheduleAutoBackup(context: modelContext)
         HapticManager.success()
         onSaved?("PDC enregistré : \(String(format: "%.1f", value)) kg")
         dismiss()

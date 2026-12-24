@@ -1,7 +1,10 @@
 import SwiftUI
 import SwiftData
+import UniformTypeIdentifiers
 
 struct ProfileRanksView: View {
+    @Environment(\.modelContext) private var modelContext
+
     @Query(
         filter: #Predicate<WorkoutSession> { $0.isCompleted },
         sort: \WorkoutSession.startedAt,
@@ -26,6 +29,17 @@ struct ProfileRanksView: View {
     @State private var isUsingCustomModel: Bool = false
     @State private var keyStatusMessage: String? = nil
     @State private var keyStatusIsSuccess: Bool = false
+
+    // Data Protection & Backup UI State
+    @State private var exportDocument: IronTrackBackupDocument?
+    @State private var showBackupExporter = false
+    @State private var showBackupImporter = false
+    @State private var showExternalFolderPicker = false
+    @State private var localBackups: [IronTrackLocalBackupInfo] = []
+    @State private var externalFolderName: String? = nil
+    @State private var backupStatusMessage: String? = nil
+    @State private var backupStatusIsSuccess = true
+    @State private var lastBackupDisplay: String = "En attente"
 
     private enum ProfileField {
         case weight
@@ -80,6 +94,7 @@ struct ProfileRanksView: View {
                     VStack(spacing: 16) {
                         overallRankHeroCard
                         profileInfoCard
+                        backupsAndDataCard
                         geminiCoachSettingsCard
                         muscleRanksCard
                         exerciseRankingsCard
@@ -107,9 +122,234 @@ struct ProfileRanksView: View {
             .onAppear {
                 syncTextFieldsFromProfile()
                 loadGeminiKeyState()
+                refreshBackupInfo()
+            }
+            .fileExporter(
+                isPresented: $showBackupExporter,
+                document: exportDocument,
+                contentType: .json,
+                defaultFilename: IronTrackBackupManager.defaultExportFilename()
+            ) { result in
+                switch result {
+                case .success:
+                    backupStatusIsSuccess = true
+                    backupStatusMessage = "Sauvegarde exportée avec succès !"
+                    HapticManager.success()
+                case .failure(let error):
+                    backupStatusIsSuccess = false
+                    backupStatusMessage = "Export annulé/échoué : \(error.localizedDescription)"
+                    HapticManager.error()
+                }
+            }
+            .fileImporter(
+                isPresented: $showBackupImporter,
+                allowedContentTypes: [.json]
+            ) { result in
+                handleBackupImport(result)
             }
         }
         .preferredColorScheme(.dark)
+    }
+
+    // MARK: - Backups & Data Protection Card
+
+    private var backupsAndDataCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                HStack(spacing: 6) {
+                    Image(systemName: "externaldrive.fill.badge.checkmark")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(AppTheme.accent)
+                    Text("SAUVEGARDES & PROTECTION")
+                        .font(.caption.weight(.bold))
+                        .tracking(0.8)
+                        .foregroundStyle(AppTheme.textSecondary)
+                }
+                Spacer()
+                Text("Auto-backup actif")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(AppTheme.accent)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(AppTheme.accent.opacity(0.14))
+                    .clipShape(Capsule())
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Stockage isolé : Fichiers → IronTrack → IronTrackData")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppTheme.textPrimary)
+                Text("Dernière sauvegarde locale : \(lastBackupDisplay)")
+                    .font(.caption2)
+                    .foregroundStyle(AppTheme.textSecondary)
+                Text("La clé API Gemini (Keychain) n'est jamais exportée en clair.")
+                    .font(.caption2)
+                    .foregroundStyle(AppTheme.textSecondary.opacity(0.85))
+            }
+
+            // External auto-mirror folder (e.g. iCloud Drive)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Image(systemName: externalFolderName != nil ? "icloud.fill" : "icloud.and.arrow.up")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(externalFolderName != nil ? AppTheme.accent : AppTheme.warning)
+                    Text(externalFolderName != nil
+                         ? "Miroir externe : \(externalFolderName!)"
+                         : "Aucun dossier iCloud/Fichiers configuré")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AppTheme.textPrimary)
+                        .lineLimit(1)
+                    Spacer()
+                    if externalFolderName != nil {
+                        Button("Retirer") {
+                            IronTrackBackupManager.clearExternalBackupFolder()
+                            refreshBackupInfo()
+                            backupStatusIsSuccess = true
+                            backupStatusMessage = "Dossier externe retiré (les sauvegardes locales restent actives)."
+                            HapticManager.light()
+                        }
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(AppTheme.danger)
+                    }
+                }
+
+                Button {
+                    HapticManager.tap()
+                    showExternalFolderPicker = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "folder.badge.plus")
+                        Text(externalFolderName != nil ? "Changer le dossier auto (iCloud Drive)" : "Activer la sauvegarde auto iCloud Drive")
+                            .fontWeight(.semibold)
+                    }
+                    .font(.caption)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 9)
+                    .foregroundStyle(AppTheme.textPrimary)
+                    .background(AppTheme.surfaceElevated)
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .stroke((externalFolderName != nil ? AppTheme.accent : AppTheme.warning).opacity(0.5), lineWidth: 1)
+                    )
+                }
+            }
+
+            HStack(spacing: 8) {
+                Button {
+                    HapticManager.tap()
+                    if let data = IronTrackBackupManager.exportBackupData(context: modelContext) {
+                        exportDocument = IronTrackBackupDocument(data: data)
+                        showBackupExporter = true
+                    } else {
+                        backupStatusIsSuccess = false
+                        backupStatusMessage = "Impossible de générer la sauvegarde JSON."
+                        HapticManager.error()
+                    }
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "square.and.arrow.up")
+                        Text("Exporter (.json)")
+                            .fontWeight(.semibold)
+                    }
+                    .font(.caption)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+                    .foregroundStyle(AppTheme.background)
+                    .background(AppTheme.accent)
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }
+
+                Button {
+                    HapticManager.tap()
+                    showBackupImporter = true
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "square.and.arrow.down")
+                        Text("Importer (.json)")
+                            .fontWeight(.semibold)
+                    }
+                    .font(.caption)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 10)
+                    .foregroundStyle(AppTheme.textPrimary)
+                    .background(AppTheme.surfaceElevated)
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .stroke(AppTheme.border, lineWidth: 1)
+                    )
+                }
+            }
+
+            Button {
+                IronTrackBackupManager.saveAutoBackup(context: modelContext, forceDailyCheck: true)
+                refreshBackupInfo()
+                backupStatusIsSuccess = true
+                backupStatusMessage = "Sauvegarde locale immédiate enregistrée."
+                HapticManager.success()
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "arrow.triangle.2.circlepath")
+                    Text("Sauvegarder maintenant")
+                        .fontWeight(.semibold)
+                }
+                .font(.caption)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+                .foregroundStyle(AppTheme.accent)
+                .background(AppTheme.accent.opacity(0.1))
+                .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+            }
+
+            if let latestDaily = localBackups.first(where: { $0.name.hasPrefix("backup-") }) {
+                Button {
+                    do {
+                        let summary = try IronTrackBackupManager.restoreFromURL(latestDaily.url, context: modelContext)
+                        syncTextFieldsFromProfile()
+                        refreshBackupInfo()
+                        backupStatusIsSuccess = true
+                        backupStatusMessage = summary.messageFR
+                        HapticManager.success()
+                    } catch {
+                        backupStatusIsSuccess = false
+                        backupStatusMessage = "Échec restauration : \(error.localizedDescription)"
+                        HapticManager.error()
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "clock.arrow.circlepath")
+                        Text("Restaurer le snapshot du \(latestDaily.date.formatted(date: .abbreviated, time: .shortened))")
+                            .lineLimit(1)
+                    }
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(AppTheme.textSecondary)
+                }
+            }
+
+            if let msg = backupStatusMessage ?? IronTrackBackupManager.lastRecoveryMessage {
+                HStack(alignment: .top, spacing: 6) {
+                    Image(systemName: backupStatusIsSuccess ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
+                        .font(.caption)
+                    Text(msg)
+                        .font(.caption)
+                }
+                .foregroundStyle(backupStatusIsSuccess ? AppTheme.accent : AppTheme.danger)
+            }
+        }
+        .padding(16)
+        .background(AppTheme.surface)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(AppTheme.accent.opacity(0.32), lineWidth: 1)
+        )
+        .fileImporter(
+            isPresented: $showExternalFolderPicker,
+            allowedContentTypes: [.folder]
+        ) { result in
+            handleExternalFolderSelection(result)
+        }
     }
 
     // MARK: - Overall Rank Hero
@@ -692,6 +932,59 @@ struct ProfileRanksView: View {
     private func syncTextFieldsFromProfile() {
         weightText = StatsCalculator.formatWeight(profile.bodyweightKg)
         heightText = StatsCalculator.formatWeight(profile.heightCm)
+    }
+
+    private func refreshBackupInfo() {
+        localBackups = IronTrackBackupManager.listLocalBackups()
+        externalFolderName = IronTrackBackupManager.externalBackupFolderName
+        if let date = IronTrackBackupManager.lastBackupDate ?? localBackups.first?.date {
+            lastBackupDisplay = date.formatted(date: .abbreviated, time: .shortened)
+        } else {
+            lastBackupDisplay = "Aucune encore"
+        }
+    }
+
+    private func handleBackupImport(_ result: Result<URL, Error>) {
+        switch result {
+        case .success(let url):
+            do {
+                let summary = try IronTrackBackupManager.restoreFromURL(url, context: modelContext)
+                syncTextFieldsFromProfile()
+                refreshBackupInfo()
+                backupStatusIsSuccess = true
+                backupStatusMessage = summary.messageFR
+                HapticManager.success()
+            } catch {
+                backupStatusIsSuccess = false
+                backupStatusMessage = "Import impossible : \(error.localizedDescription)"
+                HapticManager.error()
+            }
+        case .failure(let error):
+            backupStatusIsSuccess = false
+            backupStatusMessage = "Import annulé/échoué : \(error.localizedDescription)"
+            HapticManager.error()
+        }
+    }
+
+    private func handleExternalFolderSelection(_ result: Result<URL, Error>) {
+        switch result {
+        case .success(let url):
+            do {
+                try IronTrackBackupManager.saveExternalBackupFolder(url: url, context: modelContext)
+                refreshBackupInfo()
+                backupStatusIsSuccess = true
+                backupStatusMessage = "Dossier externe activé : \(url.lastPathComponent). Une sauvegarde complète y a été écrite."
+                HapticManager.success()
+            } catch {
+                backupStatusIsSuccess = false
+                backupStatusMessage = "Impossible d'utiliser ce dossier : \(error.localizedDescription)"
+                HapticManager.error()
+            }
+        case .failure(let error):
+            backupStatusIsSuccess = false
+            backupStatusMessage = "Sélection annulée : \(error.localizedDescription)"
+            HapticManager.error()
+        }
     }
 
     private func commitTextFields() {

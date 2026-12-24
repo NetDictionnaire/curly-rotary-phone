@@ -95,6 +95,7 @@ struct TrainingHubView: View {
                     if let template = templateToDelete {
                         context.delete(template)
                         try? context.save()
+                        IronTrackBackupManager.scheduleAutoBackup(context: context)
                         HapticManager.warning()
                         templateToDelete = nil
                     }
@@ -487,6 +488,7 @@ struct TrainingHubView: View {
         }
 
         try? context.save()
+        IronTrackBackupManager.scheduleAutoBackup(context: context)
         HapticManager.success()
     }
 }

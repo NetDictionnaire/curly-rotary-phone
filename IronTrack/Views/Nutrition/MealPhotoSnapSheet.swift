@@ -589,6 +589,7 @@ struct MealPhotoSnapSheet: View {
         )
         modelContext.insert(entry)
         try? modelContext.save()
+        IronTrackBackupManager.scheduleAutoBackup(context: modelContext)
         HapticManager.success()
         onLogged?("Repas IA ajouté : \(entry.name)")
         dismiss()
@@ -610,6 +611,7 @@ struct MealPhotoSnapSheet: View {
         )
         modelContext.insert(favorite)
         try? modelContext.save()
+        IronTrackBackupManager.scheduleAutoBackup(context: modelContext)
         HapticManager.success()
         withAnimation(.snappy) {
             savedFavoriteFeedback = true

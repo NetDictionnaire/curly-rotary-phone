@@ -28,6 +28,22 @@ final class UserProfileStore {
     }
 
     private let defaults: UserDefaults
+    private var isLoading = false
+
+    private struct StoredPreferences: Codable {
+        var bodyweightKg: Double
+        var heightCm: Double
+        var age: Int
+        var sexRaw: String
+        var nutritionGoalRaw: String
+        var targetCalories: Double
+        var targetProteinG: Double
+        var targetCarbsG: Double
+        var targetFatG: Double
+        var targetSodiumMg: Double
+        var targetPotassiumMg: Double
+        var geminiModel: String
+    }
 
     var bodyweightKg: Double {
         didSet {
@@ -37,6 +53,7 @@ final class UserProfileStore {
                 return
             }
             defaults.set(bodyweightKg, forKey: Keys.bodyweightKg)
+            persistToFileIfReady()
         }
     }
 
@@ -48,6 +65,7 @@ final class UserProfileStore {
                 return
             }
             defaults.set(heightCm, forKey: Keys.heightCm)
+            persistToFileIfReady()
         }
     }
 
@@ -59,18 +77,21 @@ final class UserProfileStore {
                 return
             }
             defaults.set(age, forKey: Keys.age)
+            persistToFileIfReady()
         }
     }
 
     var sex: BiologicalSex {
         didSet {
             defaults.set(sex.rawValue, forKey: Keys.sex)
+            persistToFileIfReady()
         }
     }
 
     var nutritionGoal: NutritionGoal {
         didSet {
             defaults.set(nutritionGoal.rawValue, forKey: Keys.nutritionGoal)
+            persistToFileIfReady()
         }
     }
 
@@ -82,6 +103,7 @@ final class UserProfileStore {
                 return
             }
             defaults.set(targetCalories, forKey: Keys.targetCalories)
+            persistToFileIfReady()
         }
     }
 
@@ -93,6 +115,7 @@ final class UserProfileStore {
                 return
             }
             defaults.set(targetProteinG, forKey: Keys.targetProteinG)
+            persistToFileIfReady()
         }
     }
 
@@ -104,6 +127,7 @@ final class UserProfileStore {
                 return
             }
             defaults.set(targetCarbsG, forKey: Keys.targetCarbsG)
+            persistToFileIfReady()
         }
     }
 
@@ -115,6 +139,7 @@ final class UserProfileStore {
                 return
             }
             defaults.set(targetFatG, forKey: Keys.targetFatG)
+            persistToFileIfReady()
         }
     }
 
@@ -126,6 +151,7 @@ final class UserProfileStore {
                 return
             }
             defaults.set(targetSodiumMg, forKey: Keys.targetSodiumMg)
+            persistToFileIfReady()
         }
     }
 
@@ -137,6 +163,7 @@ final class UserProfileStore {
                 return
             }
             defaults.set(targetPotassiumMg, forKey: Keys.targetPotassiumMg)
+            persistToFileIfReady()
         }
     }
 
@@ -148,6 +175,7 @@ final class UserProfileStore {
                 return
             }
             defaults.set(trimmed, forKey: Keys.geminiModel)
+            persistToFileIfReady()
         }
     }
 
@@ -176,52 +204,123 @@ final class UserProfileStore {
         targetPotassiumMg = 3500.0
     }
 
+    func applyBackup(_ dto: IronTrackProfileDTO) {
+        isLoading = true
+        bodyweightKg = min(max(dto.bodyweightKg, 30.0), 250.0)
+        heightCm = min(max(dto.heightCm, 120.0), 230.0)
+        age = min(max(dto.age, 13), 99)
+        sex = BiologicalSex(rawValue: dto.sexRaw) ?? .male
+        nutritionGoal = NutritionGoal(rawValue: dto.nutritionGoalRaw) ?? .surplus
+        targetCalories = min(max(dto.targetCalories, 1000.0), 8000.0)
+        targetProteinG = min(max(dto.targetProteinG, 30.0), 500.0)
+        targetCarbsG = min(max(dto.targetCarbsG, 0.0), 1200.0)
+        targetFatG = min(max(dto.targetFatG, 20.0), 300.0)
+        targetSodiumMg = min(max(dto.targetSodiumMg, 500.0), 8000.0)
+        targetPotassiumMg = min(max(dto.targetPotassiumMg, 500.0), 10000.0)
+        let trimmedModel = dto.geminiModel.trimmingCharacters(in: .whitespacesAndNewlines)
+        geminiModel = trimmedModel.isEmpty ? "gemini-2.5-flash" : trimmedModel
+        isLoading = false
+        persistToFile()
+    }
+
+    private func persistToFileIfReady() {
+        guard !isLoading else { return }
+        persistToFile()
+    }
+
+    private func persistToFile() {
+        let payload = StoredPreferences(
+            bodyweightKg: bodyweightKg,
+            heightCm: heightCm,
+            age: age,
+            sexRaw: sex.rawValue,
+            nutritionGoalRaw: nutritionGoal.rawValue,
+            targetCalories: targetCalories,
+            targetProteinG: targetProteinG,
+            targetCarbsG: targetCarbsG,
+            targetFatG: targetFatG,
+            targetSodiumMg: targetSodiumMg,
+            targetPotassiumMg: targetPotassiumMg,
+            geminiModel: geminiModel
+        )
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        guard let data = try? encoder.encode(payload) else { return }
+        try? data.write(to: IronTrackBackupManager.preferencesURL, options: .atomic)
+    }
+
+    private static func loadFromFile() -> StoredPreferences? {
+        guard let data = try? Data(contentsOf: IronTrackBackupManager.preferencesURL) else { return nil }
+        return try? JSONDecoder().decode(StoredPreferences.self, from: data)
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        self.isLoading = true
 
-        let storedBW = defaults.object(forKey: Keys.bodyweightKg) as? Double
-        self.bodyweightKg = min(max(storedBW ?? 75.0, 30.0), 250.0)
-
-        let storedHeight = defaults.object(forKey: Keys.heightCm) as? Double
-        self.heightCm = min(max(storedHeight ?? 178.0, 120.0), 230.0)
-
-        let storedAge = defaults.object(forKey: Keys.age) as? Int
-        self.age = min(max(storedAge ?? 22, 13), 99)
-
-        if let rawSex = defaults.string(forKey: Keys.sex),
-           let parsedSex = BiologicalSex(rawValue: rawSex) {
-            self.sex = parsedSex
+        if let stored = Self.loadFromFile() {
+            self.bodyweightKg = min(max(stored.bodyweightKg, 30.0), 250.0)
+            self.heightCm = min(max(stored.heightCm, 120.0), 230.0)
+            self.age = min(max(stored.age, 13), 99)
+            self.sex = BiologicalSex(rawValue: stored.sexRaw) ?? .male
+            self.nutritionGoal = NutritionGoal(rawValue: stored.nutritionGoalRaw) ?? .surplus
+            self.targetCalories = min(max(stored.targetCalories, 1000.0), 8000.0)
+            self.targetProteinG = min(max(stored.targetProteinG, 30.0), 500.0)
+            self.targetCarbsG = min(max(stored.targetCarbsG, 0.0), 1200.0)
+            self.targetFatG = min(max(stored.targetFatG, 20.0), 300.0)
+            self.targetSodiumMg = min(max(stored.targetSodiumMg, 500.0), 8000.0)
+            self.targetPotassiumMg = min(max(stored.targetPotassiumMg, 500.0), 10000.0)
+            let trimmedModel = stored.geminiModel.trimmingCharacters(in: .whitespacesAndNewlines)
+            self.geminiModel = trimmedModel.isEmpty ? "gemini-2.5-flash" : trimmedModel
         } else {
-            self.sex = .male
+            let storedBW = defaults.object(forKey: Keys.bodyweightKg) as? Double
+            self.bodyweightKg = min(max(storedBW ?? 75.0, 30.0), 250.0)
+
+            let storedHeight = defaults.object(forKey: Keys.heightCm) as? Double
+            self.heightCm = min(max(storedHeight ?? 178.0, 120.0), 230.0)
+
+            let storedAge = defaults.object(forKey: Keys.age) as? Int
+            self.age = min(max(storedAge ?? 22, 13), 99)
+
+            if let rawSex = defaults.string(forKey: Keys.sex),
+               let parsedSex = BiologicalSex(rawValue: rawSex) {
+                self.sex = parsedSex
+            } else {
+                self.sex = .male
+            }
+
+            if let rawGoal = defaults.string(forKey: Keys.nutritionGoal),
+               let parsedGoal = NutritionGoal(rawValue: rawGoal) {
+                self.nutritionGoal = parsedGoal
+            } else {
+                self.nutritionGoal = .surplus
+            }
+
+            let storedCals = defaults.object(forKey: Keys.targetCalories) as? Double
+            self.targetCalories = min(max(storedCals ?? 2800.0, 1000.0), 8000.0)
+
+            let storedProtein = defaults.object(forKey: Keys.targetProteinG) as? Double
+            self.targetProteinG = min(max(storedProtein ?? 150.0, 30.0), 500.0)
+
+            let storedCarbs = defaults.object(forKey: Keys.targetCarbsG) as? Double
+            self.targetCarbsG = min(max(storedCarbs ?? 350.0, 0.0), 1200.0)
+
+            let storedFat = defaults.object(forKey: Keys.targetFatG) as? Double
+            self.targetFatG = min(max(storedFat ?? 80.0, 20.0), 300.0)
+
+            let storedSodium = defaults.object(forKey: Keys.targetSodiumMg) as? Double
+            self.targetSodiumMg = min(max(storedSodium ?? 2300.0, 500.0), 8000.0)
+
+            let storedPotassium = defaults.object(forKey: Keys.targetPotassiumMg) as? Double
+            self.targetPotassiumMg = min(max(storedPotassium ?? 3500.0, 500.0), 10000.0)
+
+            let storedModel = defaults.string(forKey: Keys.geminiModel)?
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            self.geminiModel = (storedModel?.isEmpty == false) ? storedModel! : "gemini-2.5-flash"
         }
 
-        if let rawGoal = defaults.string(forKey: Keys.nutritionGoal),
-           let parsedGoal = NutritionGoal(rawValue: rawGoal) {
-            self.nutritionGoal = parsedGoal
-        } else {
-            self.nutritionGoal = .surplus
-        }
-
-        let storedCals = defaults.object(forKey: Keys.targetCalories) as? Double
-        self.targetCalories = min(max(storedCals ?? 2800.0, 1000.0), 8000.0)
-
-        let storedProtein = defaults.object(forKey: Keys.targetProteinG) as? Double
-        self.targetProteinG = min(max(storedProtein ?? 150.0, 30.0), 500.0)
-
-        let storedCarbs = defaults.object(forKey: Keys.targetCarbsG) as? Double
-        self.targetCarbsG = min(max(storedCarbs ?? 350.0, 0.0), 1200.0)
-
-        let storedFat = defaults.object(forKey: Keys.targetFatG) as? Double
-        self.targetFatG = min(max(storedFat ?? 80.0, 20.0), 300.0)
-
-        let storedSodium = defaults.object(forKey: Keys.targetSodiumMg) as? Double
-        self.targetSodiumMg = min(max(storedSodium ?? 2300.0, 500.0), 8000.0)
-
-        let storedPotassium = defaults.object(forKey: Keys.targetPotassiumMg) as? Double
-        self.targetPotassiumMg = min(max(storedPotassium ?? 3500.0, 500.0), 10000.0)
-
-        let storedModel = defaults.string(forKey: Keys.geminiModel)?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        self.geminiModel = (storedModel?.isEmpty == false) ? storedModel! : "gemini-2.5-flash"
+        self.isLoading = false
+        // Migrate/mirror immediately into isolated Documents/IronTrackData/preferences.json.
+        persistToFile()
     }
 }

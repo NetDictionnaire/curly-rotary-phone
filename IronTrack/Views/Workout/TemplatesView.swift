@@ -67,6 +67,7 @@ struct TemplatesView: View {
                     if let template = templateToDelete {
                         context.delete(template)
                         try? context.save()
+                        IronTrackBackupManager.scheduleAutoBackup(context: context)
                         HapticManager.warning()
                         templateToDelete = nil
                     }
@@ -292,6 +293,7 @@ struct TemplatesView: View {
         }
 
         try? context.save()
+        IronTrackBackupManager.scheduleAutoBackup(context: context)
         HapticManager.success()
     }
 }
@@ -596,6 +598,7 @@ struct TemplateEditorSheet: View {
         }
 
         try? context.save()
+        IronTrackBackupManager.scheduleAutoBackup(context: context)
         HapticManager.success()
         dismiss()
     }

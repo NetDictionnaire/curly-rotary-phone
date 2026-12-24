@@ -108,6 +108,7 @@ struct StatsDashboardView: View {
                         HapticManager.warning()
                         modelContext.delete(target)
                         try? modelContext.save()
+                        IronTrackBackupManager.scheduleAutoBackup(context: modelContext)
                         reportToDelete = nil
                     }
                 }
@@ -151,6 +152,7 @@ struct StatsDashboardView: View {
                 isLoadingDemo = true
                 DataSeeder.seedDemoHistory(context: modelContext)
                 try? modelContext.save()
+                IronTrackBackupManager.scheduleAutoBackup(context: modelContext)
                 HapticManager.success()
                 isLoadingDemo = false
             } label: {
@@ -455,6 +457,7 @@ struct StatsDashboardView: View {
             )
             modelContext.insert(report)
             try? modelContext.save()
+            IronTrackBackupManager.scheduleAutoBackup(context: modelContext)
             HapticManager.success()
             selectedReport = report
         } catch {
