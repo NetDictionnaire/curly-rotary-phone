@@ -65,15 +65,16 @@ struct IronTrackApp: App {
     }
 
     private static func configureAppearance() {
-        let backgroundColor = UIColor(red: 11 / 255, green: 11 / 255, blue: 15 / 255, alpha: 1)
-        let surfaceColor = UIColor(red: 21 / 255, green: 21 / 255, blue: 28 / 255, alpha: 0.96)
-        let accentColor = UIColor(red: 48 / 255, green: 209 / 255, blue: 88 / 255, alpha: 1)
-        let mutedColor = UIColor(red: 152 / 255, green: 152 / 255, blue: 166 / 255, alpha: 1)
-        let primaryTextColor = UIColor(red: 245 / 255, green: 245 / 255, blue: 247 / 255, alpha: 1)
-        let borderColor = UIColor(red: 44 / 255, green: 44 / 255, blue: 58 / 255, alpha: 0.7)
+        let backgroundColor = UIColor(red: 6 / 255, green: 7 / 255, blue: 10 / 255, alpha: 1)
+        let surfaceColor = UIColor(red: 14 / 255, green: 16 / 255, blue: 23 / 255, alpha: 0.92)
+        let accentColor = UIColor(red: 50 / 255, green: 245 / 255, blue: 122 / 255, alpha: 1)
+        let mutedColor = UIColor(red: 138 / 255, green: 145 / 255, blue: 166 / 255, alpha: 1)
+        let primaryTextColor = UIColor(red: 246 / 255, green: 248 / 255, blue: 252 / 255, alpha: 1)
+        let borderColor = UIColor(red: 255 / 255, green: 255 / 255, blue: 255 / 255, alpha: 0.08)
 
         let tabAppearance = UITabBarAppearance()
-        tabAppearance.configureWithOpaqueBackground()
+        tabAppearance.configureWithDefaultBackground()
+        tabAppearance.backgroundEffect = UIBlurEffect(style: .systemChromeMaterialDark)
         tabAppearance.backgroundColor = surfaceColor
         tabAppearance.shadowColor = borderColor
 
@@ -95,8 +96,9 @@ struct IronTrackApp: App {
         UITabBar.appearance().unselectedItemTintColor = mutedColor
 
         let navAppearance = UINavigationBarAppearance()
-        navAppearance.configureWithOpaqueBackground()
-        navAppearance.backgroundColor = backgroundColor
+        navAppearance.configureWithTransparentBackground()
+        navAppearance.backgroundEffect = UIBlurEffect(style: .systemUltraThinMaterialDark)
+        navAppearance.backgroundColor = backgroundColor.withAlphaComponent(0.55)
         navAppearance.shadowColor = .clear
         navAppearance.titleTextAttributes = [.foregroundColor: primaryTextColor]
         navAppearance.largeTitleTextAttributes = [.foregroundColor: primaryTextColor]

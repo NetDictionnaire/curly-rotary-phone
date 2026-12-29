@@ -13,6 +13,7 @@ struct TrainingHubView: View {
     @State private var templateToEdit: WorkoutTemplate?
     @State private var templateToDelete: WorkoutTemplate?
     @State private var pendingTemplateToLaunch: WorkoutTemplate?
+    @State private var pulseActive = false
 
     private var showingActiveWorkout: Bool {
         workoutVM.activeSession != nil && !viewingTemplatesWhileActive
@@ -46,8 +47,7 @@ struct TrainingHubView: View {
     private var hubContent: some View {
         NavigationStack {
             ZStack {
-                AppTheme.background
-                    .ignoresSafeArea()
+                IronAmbientBackground()
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
@@ -138,12 +138,22 @@ struct TrainingHubView: View {
             HStack(spacing: 12) {
                 ZStack {
                     Circle()
-                        .fill(AppTheme.accent.opacity(0.22))
+                        .stroke(AppTheme.accent.opacity(0.35), lineWidth: 1.5)
                         .frame(width: 44, height: 44)
+                        .scaleEffect(pulseActive ? 1.18 : 0.92)
+                        .opacity(pulseActive ? 0.25 : 0.9)
                     Circle()
-                        .fill(AppTheme.accent)
-                        .frame(width: 12, height: 12)
-                        .shadow(color: AppTheme.accent.opacity(0.8), radius: 6)
+                        .fill(AppTheme.accent.opacity(0.22))
+                        .frame(width: 40, height: 40)
+                    Circle()
+                        .fill(AppTheme.accentGradient)
+                        .frame(width: 13, height: 13)
+                        .shadow(color: AppTheme.accent.opacity(0.95), radius: 8)
+                }
+                .onAppear {
+                    withAnimation(.easeInOut(duration: 1.25).repeatForever(autoreverses: true)) {
+                        pulseActive = true
+                    }
                 }
 
                 VStack(alignment: .leading, spacing: 3) {
@@ -176,42 +186,42 @@ struct TrainingHubView: View {
                         .foregroundStyle(AppTheme.accent)
                 }
             }
-            .padding(14)
-            .background(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(AppTheme.surfaceElevated)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(AppTheme.accent.opacity(0.6), lineWidth: 1.5)
-            )
-            .shadow(color: AppTheme.accent.opacity(0.18), radius: 14, x: 0, y: 6)
+            .ironCard(elevated: true, cornerRadius: 20, padding: 14, glowColor: AppTheme.accent)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(IronPressButtonStyle())
     }
 
     // MARK: - Quick Start Hero
 
     private var quickStartHeroCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 12) {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .center, spacing: 14) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(AppTheme.accent.opacity(0.18))
-                        .frame(width: 44, height: 44)
+                    RoundedRectangle(cornerRadius: 15, style: .continuous)
+                        .fill(AppTheme.accentGradient)
+                        .frame(width: 50, height: 50)
+                        .shadow(color: AppTheme.accent.opacity(0.45), radius: 12, y: 4)
                     Image(systemName: "bolt.fill")
-                        .font(.system(size: 20, weight: .bold))
-                        .foregroundStyle(AppTheme.accent)
+                        .font(.system(size: 22, weight: .black))
+                        .foregroundStyle(Color.black)
                 }
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Prêt à t'entraîner ?")
-                        .font(.title3.weight(.bold))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("IRONTRACK PRO")
+                        .font(.system(size: 10, weight: .heavy))
+                        .tracking(1.6)
+                        .foregroundStyle(AppTheme.accent)
+                    Text("Prêt à tout casser ?")
+                        .font(.title2.weight(.heavy))
                         .foregroundStyle(AppTheme.textPrimary)
-                    Text("Minuteur auto · Détection de PR · Rangs E–S+")
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
                 }
+                Spacer(minLength: 0)
+            }
+
+            HStack(spacing: 8) {
+                featureChip(icon: "timer", label: "Chrono auto", tint: AppTheme.accentSecondary)
+                featureChip(icon: "trophy.fill", label: "PR live", tint: AppTheme.warning)
+                featureChip(icon: "shield.fill", label: "E → S+", tint: AppTheme.accentPurple)
             }
 
             Button {
@@ -225,21 +235,40 @@ struct TrainingHubView: View {
                     viewingTemplatesWhileActive = false
                 }
             } label: {
-                HStack(spacing: 8) {
+                HStack(spacing: 9) {
                     Image(systemName: "play.fill")
-                        .font(.system(size: 15, weight: .bold))
-                    Text(workoutVM.activeSession == nil ? "Séance libre" : "Continuer ma séance")
-                        .font(.headline.weight(.bold))
+                        .font(.system(size: 15, weight: .black))
+                    Text(workoutVM.activeSession == nil ? "Démarrer une séance libre" : "Continuer ma séance")
+                        .font(.headline.weight(.heavy))
                 }
                 .foregroundStyle(Color.black)
                 .frame(maxWidth: .infinity)
-                .frame(height: 50)
-                .background(AppTheme.accent, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .shadow(color: AppTheme.accent.opacity(0.28), radius: 10, x: 0, y: 4)
+                .frame(height: 52)
+                .background(AppTheme.accentGradient, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 15, style: .continuous)
+                        .strokeBorder(Color.white.opacity(0.35), lineWidth: 1)
+                )
+                .shadow(color: AppTheme.accent.opacity(0.42), radius: 14, x: 0, y: 6)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(IronPressButtonStyle())
         }
-        .ironCard(elevated: true, padding: 16)
+        .ironCard(elevated: true, cornerRadius: 22, padding: 18, glowColor: AppTheme.accent)
+    }
+
+    private func featureChip(icon: String, label: String, tint: Color) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: icon)
+                .font(.system(size: 10, weight: .bold))
+                .foregroundStyle(tint)
+            Text(label)
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(AppTheme.textPrimary.opacity(0.92))
+        }
+        .padding(.horizontal, 9)
+        .padding(.vertical, 5)
+        .background(tint.opacity(0.12), in: Capsule())
+        .overlay(Capsule().strokeBorder(tint.opacity(0.32), lineWidth: 0.8))
     }
 
     // MARK: - Programs & Splits Section
@@ -335,8 +364,15 @@ struct TrainingHubView: View {
         return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 10) {
                 RoundedRectangle(cornerRadius: 3, style: .continuous)
-                    .fill(accentColor)
-                    .frame(width: 4, height: 38)
+                    .fill(
+                        LinearGradient(
+                            colors: [accentColor, accentColor.opacity(0.4)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    .frame(width: 4.5, height: 40)
+                    .shadow(color: accentColor.opacity(0.7), radius: 6)
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(template.name)
@@ -449,11 +485,23 @@ struct TrainingHubView: View {
                 .foregroundStyle(Color.black)
                 .frame(maxWidth: .infinity)
                 .frame(height: 44)
-                .background(accentColor, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(
+                    LinearGradient(
+                        colors: [accentColor, accentColor.opacity(0.78)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    in: RoundedRectangle(cornerRadius: 13, style: .continuous)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 13, style: .continuous)
+                        .strokeBorder(Color.white.opacity(0.28), lineWidth: 0.9)
+                )
+                .shadow(color: accentColor.opacity(0.36), radius: 10, y: 4)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(IronPressButtonStyle())
         }
-        .ironCard(padding: 14)
+        .ironCard(elevated: false, cornerRadius: 20, padding: 15, glowColor: accentColor)
     }
 
     private func launchTemplate(_ template: WorkoutTemplate) {

@@ -27,6 +27,7 @@ struct RestTimerBannerView: View {
                                 style: StrokeStyle(lineWidth: 3.5, lineCap: .round)
                             )
                             .rotationEffect(.degrees(-90))
+                            .shadow(color: timerTint.opacity(0.75), radius: 4)
                             .animation(.linear(duration: 0.25), value: timer.progress)
 
                         Image(systemName: timer.isRunning ? "timer" : "pause.fill")
@@ -127,13 +128,19 @@ struct RestTimerBannerView: View {
                 }
                 .frame(height: 3)
             }
-            .background(AppTheme.surfaceElevated.opacity(0.97))
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background {
+                ZStack {
+                    Rectangle().fill(.ultraThinMaterial)
+                    Color(hex: "#0D1018").opacity(0.72)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(timerTint.opacity(0.45), lineWidth: 1)
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .strokeBorder(AppTheme.accentBorderGradient(for: timerTint), lineWidth: 1.2)
             )
-            .shadow(color: .black.opacity(0.45), radius: 14, x: 0, y: 6)
+            .shadow(color: timerTint.opacity(0.24), radius: 18, x: 0, y: 8)
+            .shadow(color: .black.opacity(0.5), radius: 12, x: 0, y: 4)
             .padding(.horizontal, 12)
             .transition(.move(edge: .bottom).combined(with: .opacity))
         }

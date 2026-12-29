@@ -23,13 +23,26 @@ struct RankBadgeView: View {
         .padding(.vertical, compact ? 3 : 6)
         .background(
             Capsule()
-                .fill(rankColor.opacity(compact ? 0.14 : 0.18))
+                .fill(
+                    LinearGradient(
+                        colors: [rankColor.opacity(compact ? 0.24 : 0.32), rankColor.opacity(compact ? 0.08 : 0.12)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
         )
         .overlay(
             Capsule()
-                .stroke(rankColor.opacity(compact ? 0.45 : 0.65), lineWidth: compact ? 1 : 1.25)
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [Color.white.opacity(compact ? 0.28 : 0.38), rankColor.opacity(compact ? 0.55 : 0.8)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ),
+                    lineWidth: compact ? 1 : 1.35
+                )
         )
-        .shadow(color: compact ? .clear : rankColor.opacity(0.28), radius: 6, y: 1)
+        .shadow(color: rankColor.opacity(compact ? 0.22 : 0.42), radius: compact ? 5 : 10, y: compact ? 1 : 3)
     }
 
     private var trendColor: Color {
@@ -77,13 +90,20 @@ struct RankProgressPillBar: View {
                     Capsule()
                         .fill(
                             LinearGradient(
-                                colors: [rankColor.opacity(0.85), nextColor],
+                                colors: [rankColor.opacity(0.9), nextColor],
                                 startPoint: .leading,
                                 endPoint: .trailing
                             )
                         )
+                        .overlay(alignment: .top) {
+                            Capsule()
+                                .fill(Color.white.opacity(0.35))
+                                .frame(height: max(1.5, height * 0.26))
+                                .padding(.horizontal, 2)
+                                .padding(.top, 1)
+                        }
                         .frame(width: min(fillWidth, width))
-                        .shadow(color: rankColor.opacity(0.45), radius: 4)
+                        .shadow(color: nextColor.opacity(0.55), radius: 6)
                 }
             }
             .frame(height: height)

@@ -88,7 +88,7 @@ struct ProfileRanksView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                AppTheme.background.ignoresSafeArea()
+                IronAmbientBackground(primaryGlow: overallEval?.rank.color ?? AppTheme.accentPurple, secondaryGlow: AppTheme.accentSecondary)
 
                 ScrollView {
                     VStack(spacing: 16) {
@@ -407,27 +407,40 @@ struct ProfileRanksView: View {
                     .foregroundStyle(AppTheme.textSecondary)
             }
         }
-        .padding(16)
+        .padding(18)
         .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(AppTheme.surface)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [
-                                    (overallEval?.rank.color ?? AppTheme.accent).opacity(0.14),
-                                    Color.clear
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
+            ZStack {
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .fill(
+                        LinearGradient(
+                            colors: [Color(hex: "#1B2030"), Color(hex: "#0F121A")],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
                         )
-                )
+                    )
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .fill(
+                        RadialGradient(
+                            colors: [(overallEval?.rank.color ?? AppTheme.accent).opacity(0.28), Color.clear],
+                            center: .topTrailing,
+                            startRadius: 8,
+                            endRadius: 200
+                        )
+                    )
+            }
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke((overallEval?.rank.color ?? AppTheme.border).opacity(overallEval != nil ? 0.45 : 1), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .strokeBorder(
+                    AppTheme.accentBorderGradient(for: overallEval?.rank.color ?? AppTheme.accent),
+                    lineWidth: 1.25
+                )
+        )
+        .shadow(
+            color: (overallEval?.rank.color ?? AppTheme.accent).opacity(0.22),
+            radius: 18,
+            x: 0,
+            y: 8
         )
     }
 

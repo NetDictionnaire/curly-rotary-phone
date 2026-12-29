@@ -65,7 +65,7 @@ struct StatsDashboardView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                AppTheme.background.ignoresSafeArea()
+                IronAmbientBackground(primaryGlow: AppTheme.accentSecondary, secondaryGlow: AppTheme.accent)
 
                 if completedSessions.isEmpty {
                     emptyStateView

@@ -70,7 +70,7 @@ struct NutritionDashboardView: View {
     var body: some View {
         NavigationStack {
             ZStack(alignment: .bottom) {
-                AppTheme.background.ignoresSafeArea()
+                IronAmbientBackground(primaryGlow: AppTheme.accent, secondaryGlow: AppTheme.warning)
 
                 ScrollView {
                     VStack(spacing: 16) {

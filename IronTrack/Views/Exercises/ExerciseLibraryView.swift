@@ -77,7 +77,7 @@ struct ExerciseLibraryView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                AppTheme.background.ignoresSafeArea()
+                IronAmbientBackground(primaryGlow: AppTheme.accentSecondary, secondaryGlow: AppTheme.accentPurple)
 
                 VStack(spacing: 0) {
                     searchAndFiltersHeader

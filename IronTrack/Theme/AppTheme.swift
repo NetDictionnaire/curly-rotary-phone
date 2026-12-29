@@ -1,16 +1,52 @@
 import SwiftUI
 
 enum AppTheme {
-    static let background = Color(hex: "#0B0B0F")
-    static let surface = Color(hex: "#15151C")
-    static let surfaceElevated = Color(hex: "#1F1F29")
-    static let border = Color(hex: "#2C2C3A")
-    static let accent = Color(hex: "#30D158")
-    static let accentSecondary = Color(hex: "#4F8CFF")
-    static let warning = Color(hex: "#FF9F0A")
-    static let danger = Color(hex: "#FF453A")
-    static let textPrimary = Color(hex: "#F5F5F7")
-    static let textSecondary = Color(hex: "#9898A6")
+    // Deep Obsidian Athletic Palette
+    static let background = Color(hex: "#06070A")
+    static let surface = Color(hex: "#10121A")
+    static let surfaceElevated = Color(hex: "#171A24")
+    static let border = Color(hex: "#262B3A")
+    static let accent = Color(hex: "#32F57A")
+    static let accentMint = Color(hex: "#00D49E")
+    static let accentSecondary = Color(hex: "#4FA3FF")
+    static let accentPurple = Color(hex: "#C06EFF")
+    static let warning = Color(hex: "#FFAB1A")
+    static let danger = Color(hex: "#FF4D4F")
+    static let textPrimary = Color(hex: "#F6F8FC")
+    static let textSecondary = Color(hex: "#959CB2")
+
+    // Signature Gradients
+    static var accentGradient: LinearGradient {
+        LinearGradient(
+            colors: [Color(hex: "#3EFB82"), Color(hex: "#00D4A8")],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+
+    static var heroCardGradient: LinearGradient {
+        LinearGradient(
+            colors: [Color(hex: "#171C28"), Color(hex: "#0E1118")],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+
+    static var specularBorder: LinearGradient {
+        LinearGradient(
+            colors: [Color.white.opacity(0.18), Color.white.opacity(0.05), border.opacity(0.55)],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+
+    static func accentBorderGradient(for color: Color) -> LinearGradient {
+        LinearGradient(
+            colors: [color.opacity(0.75), color.opacity(0.28), Color.white.opacity(0.08)],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
 
     static func muscleColor(for muscle: MuscleGroup) -> Color {
         Color(hex: muscle.colorHex)
@@ -20,7 +56,7 @@ enum AppTheme {
         switch setType {
         case .warmup: return warning
         case .working: return accentSecondary
-        case .dropSet: return Color(hex: "#BF5AF2")
+        case .dropSet: return accentPurple
         case .failure: return danger
         }
     }
@@ -63,21 +99,94 @@ extension Color {
     }
 }
 
+/// Atmospheric deep obsidian backdrop with subtle athletic neon energy orbs (iOS 17 safe).
+struct IronAmbientBackground: View {
+    var primaryGlow: Color = AppTheme.accent
+    var secondaryGlow: Color = AppTheme.accentSecondary
+
+    var body: some View {
+        ZStack {
+            AppTheme.background
+
+            RadialGradient(
+                colors: [primaryGlow.opacity(0.14), Color.clear],
+                center: .topLeading,
+                startRadius: 10,
+                endRadius: 340
+            )
+
+            RadialGradient(
+                colors: [secondaryGlow.opacity(0.09), Color.clear],
+                center: .topTrailing,
+                startRadius: 20,
+                endRadius: 300
+            )
+
+            RadialGradient(
+                colors: [AppTheme.accentPurple.opacity(0.06), Color.clear],
+                center: .bottom,
+                startRadius: 30,
+                endRadius: 380
+            )
+        }
+        .ignoresSafeArea()
+    }
+}
+
+struct IronPressButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.96 : 1.0)
+            .brightness(configuration.isPressed ? -0.04 : 0)
+            .animation(.spring(response: 0.22, dampingFraction: 0.72), value: configuration.isPressed)
+    }
+}
+
 struct IronCardModifier: ViewModifier {
     var elevated: Bool = false
-    var cornerRadius: CGFloat = 16
+    var cornerRadius: CGFloat = 18
     var padding: CGFloat = 14
+    var glowColor: Color? = nil
 
     func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        let fillGradient = LinearGradient(
+            colors: elevated
+                ? [Color(hex: "#1C202E").opacity(0.96), Color(hex: "#12151E").opacity(0.96)]
+                : [Color(hex: "#141722").opacity(0.92), Color(hex: "#0D0F16").opacity(0.94)],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+
         content
             .padding(padding)
-            .background(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(elevated ? AppTheme.surfaceElevated : AppTheme.surface)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .strokeBorder(AppTheme.border, lineWidth: 1)
+            .background {
+                ZStack {
+                    shape.fill(fillGradient)
+                    if let glowColor {
+                        shape.fill(
+                            RadialGradient(
+                                colors: [glowColor.opacity(0.16), Color.clear],
+                                center: .topTrailing,
+                                startRadius: 4,
+                                endRadius: 190
+                            )
+                        )
+                    }
+                }
+            }
+            .overlay {
+                if let glowColor {
+                    shape.strokeBorder(AppTheme.accentBorderGradient(for: glowColor), lineWidth: 1.1)
+                } else {
+                    shape.strokeBorder(AppTheme.specularBorder, lineWidth: 0.9)
+                }
+            }
+            .shadow(
+                color: (glowColor ?? Color.black).opacity(glowColor != nil ? 0.18 : (elevated ? 0.48 : 0.30)),
+                radius: elevated ? 16 : 10,
+                x: 0,
+                y: elevated ? 8 : 5
             )
     }
 }
@@ -89,18 +198,43 @@ struct IronPillModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .font(.caption.weight(.semibold))
+            .font(.caption.weight(.bold))
             .foregroundStyle(foreground)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
-            .background(Capsule().fill(background))
-            .overlay(Capsule().strokeBorder(border, lineWidth: 1))
+            .background(
+                Capsule()
+                    .fill(background.opacity(0.92))
+            )
+            .overlay(
+                Capsule()
+                    .strokeBorder(
+                        LinearGradient(
+                            colors: [Color.white.opacity(0.22), border.opacity(0.75)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        ),
+                        lineWidth: 0.9
+                    )
+            )
     }
 }
 
 extension View {
-    func ironCard(elevated: Bool = false, cornerRadius: CGFloat = 16, padding: CGFloat = 14) -> some View {
-        modifier(IronCardModifier(elevated: elevated, cornerRadius: cornerRadius, padding: padding))
+    func ironCard(
+        elevated: Bool = false,
+        cornerRadius: CGFloat = 18,
+        padding: CGFloat = 14,
+        glowColor: Color? = nil
+    ) -> some View {
+        modifier(
+            IronCardModifier(
+                elevated: elevated,
+                cornerRadius: cornerRadius,
+                padding: padding,
+                glowColor: glowColor
+            )
+        )
     }
 
     func ironPill(
